@@ -1,0 +1,28 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "supplements(\"F1S_1911934_v8.4.fec\")"
+snapshot_kind: text
+---
+{
+  "rows": [
+    "F1N",
+    "F1S"
+  ],
+  "supplements": [
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00916593",
+      "joint_fundraising_participant": {
+        "committee_name": "Quality tile",
+        "committee_id": "C00911677",
+        "committee_type": null
+      },
+      "affiliated": null,
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    }
+  ]
+}

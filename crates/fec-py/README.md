@@ -132,7 +132,7 @@ is streamed, a batch at a time with the GIL released, by one of two views of the
 | Cover | `filing.cover` — `Form3X`, `Form1`, … | `filing.cover_record` — a `Record` |
 | Everything after it | `filing.itemizations` — `ScheduleA`, `ScheduleB`, … | `filing.itemization_records` — `Record`s |
 
-Anything without a typed class (a summary record such as `F3PS`, a cover form with no class)
+Anything without a typed class (a cover form with no class, a legacy record such as `F8II`)
 comes back as an [`Unknown`](#unknown) rather than `None`, so the typed views are total and line up
 one-to-one with the raw ones.
 
@@ -282,7 +282,7 @@ types a single `Record` on demand.
 What the typed views yield for a record with no typed class:
 
 ```python
-u.form_type     # 'F3PS' — the row type as filed, like the typed classes
+u.form_type     # 'F8II' — the row type as filed, like the typed classes
 u.record        # the underlying Record
 u.to_dict()     # its typed values by column name, same as dict(u.record)
 ```

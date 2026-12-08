@@ -275,7 +275,9 @@ Every `Itemization` `type` (also exported as `ITEMIZATION_TYPES`):
 `ScheduleH4`, `ScheduleH5`, `ScheduleH6`, `Form5Contribution`, `Form5Expenditure`,
 `Form6Contribution`, `Form7Communication`, `Form9ControllingPerson`, `Form9Donation`,
 `Form9Disbursement`, `Form9Candidate`, `Form13Donation`, `Form13Refund`, `ScheduleL`,
-`TextRecord`, `ScheduleA3L`, `ScheduleE`, `ScheduleC`, `ScheduleC1`, `ScheduleC2`.
+`TextRecord`, `ScheduleA3L`, `ScheduleE`, `ScheduleC`, `ScheduleC1`, `ScheduleC2`,
+`Form1Supplement`, `Form2Supplement`, `Form3ElectionSummary`, `Form3Consolidation`,
+`Form3PElectionSummary`, `Form3PConsolidation`, `Form3PItemToLiquidate`.
 
 There is one struct per schedule across every FEC version. Field names are the v8.x meanings
 (`transaction_id` everywhere), keys are snake_case, and people, organizations, addresses and

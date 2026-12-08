@@ -1,0 +1,33 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "supplements(\"F1S_180582_v5.2.fec\")"
+snapshot_kind: text
+---
+{
+  "rows": [
+    "F1N",
+    "F1S"
+  ],
+  "supplements": [
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00330142",
+      "joint_fundraising_participant": null,
+      "affiliated": null,
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": {
+        "name": "The Connecticut Bank and Trust Company",
+        "address": {
+          "street_1": "7 Sycamore Street",
+          "street_2": null,
+          "city": "Glastonbury",
+          "state": "CT",
+          "zip_code": "06033"
+        }
+      },
+      "image_number": null
+    }
+  ]
+}

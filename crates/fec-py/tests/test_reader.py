@@ -21,7 +21,7 @@ from datetime import date
 
 import pytest
 from libfec.covers import Form3
-from libfec.itemizations import ScheduleA, ScheduleB
+from libfec.itemizations import Form3ElectionSummary, ScheduleA, ScheduleB
 from libfec.parser import (
     FecParseError,
     Filing,
@@ -119,17 +119,27 @@ class TestItemizations:
         assert list(reader.itemizations) == []
 
     def test_untyped_record_is_unknown(self, sample_fec_bytes):
-        """A mapped record with no typed class comes back as `Unknown`, not `None`"""
-        raw = sample_fec_bytes.replace(b"\nSB17\x1c", b"\nF3S\x1c", 1)
+        """A mapped record with no typed class comes back as `Unknown`, not `None`:
+        here a cover-form row (`F99`) after the cover"""
+        raw = sample_fec_bytes.replace(b"\nSB17\x1c", b"\nF99\x1c", 1)
         items = list(Filing(raw).itemizations)
 
         unknown = [i for i in items if isinstance(i, Unknown)]
         assert len(unknown) == 1
-        assert unknown[0].form_type == "F3S"
+        assert unknown[0].form_type == "F99"
         assert isinstance(unknown[0].record, Record)
-        assert unknown[0].record.row_type == "F3S"
+        assert unknown[0].record.row_type == "F99"
         assert unknown[0].to_dict() == dict(unknown[0].record)
-        assert repr(unknown[0]) == f"Unknown(form_type='F3S', line={unknown[0].record.line})"
+        assert repr(unknown[0]) == f"Unknown(form_type='F99', line={unknown[0].record.line})"
+
+    def test_supplement_is_typed(self, sample_fec_bytes):
+        """A supplement (`F3S`) after the cover types like an itemization"""
+        raw = sample_fec_bytes.replace(b"\nSB17\x1c", b"\nF3S\x1c", 1)
+        items = list(Filing(raw).itemizations)
+
+        assert not any(isinstance(i, Unknown) for i in items)
+        (summary,) = [i for i in items if isinstance(i, Form3ElectionSummary)]
+        assert summary.form_type == "F3S"
 
 
 class TestItemizationRecords:

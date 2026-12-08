@@ -1,0 +1,430 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "supplements(\"F1S_1958437_v8.5_x13.fec\")"
+snapshot_kind: text
+---
+{
+  "rows": [
+    "F1A",
+    "F1S x13"
+  ],
+  "supplements": [
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00369033",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": "C00946053",
+        "committee_name": "2026 Senators Classic Committee",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "228 S. Washington St., Ste. 115",
+          "street_2": null,
+          "city": "ALEXANDRIA",
+          "state": "VA",
+          "zip_code": "22314"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": {
+        "name": "CHAIN BRIDGE BANK",
+        "address": {
+          "street_1": "1445 LAUGHLIN AVE",
+          "street_2": null,
+          "city": "MCLEAN",
+          "state": "VA",
+          "zip_code": "22101"
+        }
+      },
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00369033",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": "C00866947",
+        "committee_name": "CORNYN LONESTAR VICTORY FUND",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "PO BOX 13026",
+          "street_2": null,
+          "city": "AUSTIN",
+          "state": "TX",
+          "zip_code": "78711"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": {
+        "name": "CLASSIC CITY BANK",
+        "address": {
+          "street_1": "2365 W BROAD ST",
+          "street_2": null,
+          "city": "ATHENS",
+          "state": "GA",
+          "zip_code": "30606"
+        }
+      },
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00369033",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": "C00697730",
+        "committee_name": "CORNYN MAJORITY TEXAS",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "228 S WASHINGTON ST.",
+          "street_2": "STE. 115",
+          "city": "ALEXANDRIA",
+          "state": "VA",
+          "zip_code": "22314"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": {
+        "name": "UBS FINANCIAL",
+        "address": {
+          "street_1": "98 SAN JACINTO BLVD",
+          "street_2": null,
+          "city": "AUSTIN",
+          "state": "TX",
+          "zip_code": "78701"
+        }
+      },
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00369033",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": "C00770180",
+        "committee_name": "CORNYN VICTORY COMMITTEE",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "PO Box 13026",
+          "street_2": null,
+          "city": "Austin",
+          "state": "TX",
+          "zip_code": "78711"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00369033",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": "C00835751",
+        "committee_name": "FRIENDS OF KENNEDY",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "3337 N HULLEN ST, STE 301",
+          "street_2": null,
+          "city": "METAIRIE",
+          "state": "LA",
+          "zip_code": "70002"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00369033",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": "C00916643",
+        "committee_name": "HOLD THE SENATE",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "228 S WASHINGTON",
+          "street_2": "STE 115",
+          "city": "ALEXANDRIA",
+          "state": "VA",
+          "zip_code": "22314"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00369033",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": "C00897918",
+        "committee_name": "ONE TEAM SENATE MAJORITY",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "421 OFFICE PARK DRIVE",
+          "street_2": null,
+          "city": "MOUNTAIN BROOK",
+          "state": "AL",
+          "zip_code": "35223"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00369033",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": "C00911537",
+        "committee_name": "SECURE THE US SENATE 2026",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "824 S MILLEDGE AVE, STE 101",
+          "street_2": null,
+          "city": "ATHENS",
+          "state": "GA",
+          "zip_code": "30605"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00369033",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": "C00934182",
+        "committee_name": "STRENGTHEN OUR MAJORITY",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "421 OFFICE PARK DRIVE",
+          "street_2": null,
+          "city": "MOUNTAIN BROOK",
+          "state": "AL",
+          "zip_code": "35223"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00369033",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": "C00920058",
+        "committee_name": "Success for the Future Fund",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "824 S Milledge Ave Ste 101",
+          "street_2": null,
+          "city": "Athens",
+          "state": "GA",
+          "zip_code": "30605"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00369033",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": "C00867010",
+        "committee_name": "TEAM MORENO",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "P.O. BOX 340797",
+          "street_2": null,
+          "city": "COLUMBUS",
+          "state": "OH",
+          "zip_code": "43234"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00369033",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": "C00784413",
+        "committee_name": "TILLIS AND COLLEAGUES VICTORY COMMITTEE",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "228 S WASHINGTON ST, STE 115",
+          "street_2": null,
+          "city": "ALEXANDRIA",
+          "state": "VA",
+          "zip_code": "22314"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00369033",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": "C00901983",
+        "committee_name": "WYOMING VICTORY COMMITTEE",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "901 N WASHINGTON ST",
+          "street_2": "STE 700",
+          "city": "ALEXANDRIA",
+          "state": "VA",
+          "zip_code": "22314"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    }
+  ]
+}

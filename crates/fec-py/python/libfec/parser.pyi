@@ -149,7 +149,8 @@ def _record_from_parts(
 @final
 class Unknown:
     """A record with no typed class: a cover `libfec.covers` has no struct for,
-    a summary record (`F3PS`, …), or an itemization schedule not typed yet.
+    a cover-form row out of place, or a legacy record not typed yet (`SI`,
+    `F8II`, `F105`, …).
 
     Stands in for the typed object in `Filing.cover` and
     `Filing.itemizations`, so neither is ever `None`.
@@ -157,7 +158,7 @@ class Unknown:
 
     @property
     def form_type(self) -> str:
-        """The row type as filed, e.g. `F3PS`."""
+        """The row type as filed, e.g. `F8II`."""
 
     @property
     def record(self) -> Record:

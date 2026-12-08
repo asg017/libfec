@@ -1,4 +1,6 @@
-//! Typed views of a filing's itemization records (Schedules A–F).
+//! Typed views of the records after a filing's cover: itemizations (Schedules
+//! A–L, the form line items), `TEXT`, and the supplements that continue a cover
+//! (`F1S`, `F2S`, `F3S`, `F3Z*`, `F3PS`, `F3PZ*`, `F3P31`).
 //!
 //! Every record after the cover is an *itemization*: one line of a schedule
 //! that supports a line of the cover's summary page (`SA11AI` itemizes line
@@ -57,11 +59,15 @@ use csv::StringRecord;
 use serde::Serialize;
 
 use crate::covers::fields::{
-    key, person_name, person_name_or_legacy, split_legacy_name, text, Fields,
+    amount, key, person_name, person_name_or_legacy, split_legacy_name, text, Fields,
 };
 use crate::covers::{Address, PersonName};
 
 mod form13_items;
+mod form1_items;
+mod form2_items;
+mod form3_items;
+mod form3p_items;
 mod form5_items;
 mod form6_items;
 mod form7_items;
@@ -79,6 +85,13 @@ mod schedule_l;
 mod text;
 
 pub use form13_items::{Form13Donation, Form13Refund};
+pub use form1_items::{Form1JointFundraisingParticipant, Form1Supplement};
+pub use form2_items::Form2Supplement;
+pub use form3_items::{Form3Consolidation, Form3ElectionSummary};
+pub use form3p_items::{
+    Form3PConsolidation, Form3PElectionSummary, Form3PElectionSummaryStateAllocation,
+    Form3PItemToLiquidate,
+};
 pub use form5_items::{Form5Contribution, Form5Expenditure};
 pub use form6_items::Form6Contribution;
 pub use form7_items::Form7Communication;
@@ -109,9 +122,14 @@ pub use schedule_h6::ScheduleH6;
 pub use schedule_l::ScheduleL;
 pub use text::TextRecord;
 
-/// One typed itemization record. `None` from [`Itemization::from_record`]
-/// means the row is not an itemization (the cover, `F3PS`, …) or its record
-/// type has no struct yet.
+/// One typed record after the cover: an itemization, a `TEXT` record, or a
+/// supplement that continues the cover (`F1S`, `F3S`, `F3Z1`, …). `None`
+/// from [`Itemization::from_record`] means the row is the cover or its record
+/// type has no struct yet (legacy `SI`, `F8II`, `F105`, …).
+///
+/// Supplements are not always next to the cover: the consolidation records
+/// (`F3Z1`/`F3Z2`, `F3Z`/`F3ZT`, `F3PZ1`/`F3PZ2`) are at the end of the file
+/// in many filings, and `F3P31` sits among the schedules.
 ///
 /// Serialized with its [`record_family`] as a `"family"` tag (`"SA"`), then
 /// the struct's fields.
@@ -173,17 +191,32 @@ pub enum Itemization {
     ScheduleC1(Box<ScheduleC1>),
     #[serde(rename = "SC2")]
     ScheduleC2(Box<ScheduleC2>),
+    #[serde(rename = "F1S")]
+    Form1Supplement(Box<Form1Supplement>),
+    #[serde(rename = "F2S")]
+    Form2Supplement(Box<Form2Supplement>),
+    #[serde(rename = "F3S")]
+    Form3ElectionSummary(Box<Form3ElectionSummary>),
+    #[serde(rename = "F3Z")]
+    Form3Consolidation(Box<Form3Consolidation>),
+    #[serde(rename = "F3PS")]
+    Form3PElectionSummary(Box<Form3PElectionSummary>),
+    #[serde(rename = "F3PZ")]
+    Form3PConsolidation(Box<Form3PConsolidation>),
+    #[serde(rename = "F3P31")]
+    Form3PItemToLiquidate(Box<Form3PItemToLiquidate>),
 }
 
 /// The record family of a row type: `SA11AI` → `SA`, `SC1/10` → `SC1`,
-/// `SA3L` → `SA3L`, `H4` → `H4`, `TEXT` → `TEXT`, `F57` → `F57`. Longest
-/// prefix first, so `SC1` is not read as `SC`. `None` for anything else
-/// (covers, summary records).
+/// `SA3L` → `SA3L`, `H4` → `H4`, `TEXT` → `TEXT`, `F57` → `F57`, `F3P31AL` →
+/// `F3P31`, and `F3Z`, `F3ZT`, `F3Z1`, `F3Z2` → `F3Z` (`F3PZ1`, `F3PZ2` →
+/// `F3PZ`). Longest prefix first, so `SC1` is not read as `SC`. `None` for
+/// anything else (covers).
 pub fn record_family(row_type: &str) -> Option<&'static str> {
     const FAMILIES: &[&str] = &[
         "SA3L", "SC1", "SC2", "SA", "SB", "SC", "SD", "SE", "SF", "SI", "SL", "H1", "H2", "H3",
         "H4", "H5", "H6", "TEXT", "F56", "F57", "F65", "F76", "F91", "F92", "F93", "F94", "F132",
-        "F133",
+        "F133", "F1S", "F2S", "F3S", "F3Z", "F3PS", "F3PZ", "F3P31",
     ];
     let row_type = row_type.trim();
     FAMILIES.iter().copied().find(|family| {
@@ -206,6 +239,10 @@ impl Itemization {
         // Cheap reject before the layout lookup: most callers type every row.
         record_family(row_type)?;
         let layout = Layout::get(row_type, fec_version)?;
+        let layout = match Layout::paper_f3pz_total(row_type, &layout, record) {
+            Some(totals) => Arc::new(totals),
+            None => layout,
+        };
         let fields = RecordFields {
             layout: &layout,
             record,
@@ -249,6 +286,23 @@ impl Itemization {
             "SC" => Itemization::ScheduleC(Box::new(ScheduleC::from_data(data)?)),
             "SC1" => Itemization::ScheduleC1(Box::new(ScheduleC1::from_data(data)?)),
             "SC2" => Itemization::ScheduleC2(Box::new(ScheduleC2::from_data(data)?)),
+            "F1S" => Itemization::Form1Supplement(Box::new(Form1Supplement::from_data(data)?)),
+            "F2S" => Itemization::Form2Supplement(Box::new(Form2Supplement::from_data(data)?)),
+            "F3S" => {
+                Itemization::Form3ElectionSummary(Box::new(Form3ElectionSummary::from_data(data)?))
+            }
+            "F3Z" => {
+                Itemization::Form3Consolidation(Box::new(Form3Consolidation::from_data(data)?))
+            }
+            "F3PS" => Itemization::Form3PElectionSummary(Box::new(
+                Form3PElectionSummary::from_data(data)?,
+            )),
+            "F3PZ" => {
+                Itemization::Form3PConsolidation(Box::new(Form3PConsolidation::from_data(data)?))
+            }
+            "F3P31" => Itemization::Form3PItemToLiquidate(Box::new(
+                Form3PItemToLiquidate::from_data(data)?,
+            )),
             _ => return None,
         })
     }
@@ -283,6 +337,13 @@ impl Itemization {
             Itemization::ScheduleC(s) => &s.form_type,
             Itemization::ScheduleC1(s) => &s.form_type,
             Itemization::ScheduleC2(s) => &s.form_type,
+            Itemization::Form1Supplement(s) => &s.form_type,
+            Itemization::Form2Supplement(s) => &s.form_type,
+            Itemization::Form3ElectionSummary(s) => &s.form_type,
+            Itemization::Form3Consolidation(s) => &s.form_type,
+            Itemization::Form3PElectionSummary(s) => &s.form_type,
+            Itemization::Form3PConsolidation(s) => &s.form_type,
+            Itemization::Form3PItemToLiquidate(s) => &s.form_type,
         }
     }
 
@@ -317,6 +378,13 @@ impl Itemization {
             Itemization::ScheduleC(s) => s.transaction_id.as_deref(),
             Itemization::ScheduleC1(s) => s.transaction_id.as_deref(),
             Itemization::ScheduleC2(s) => s.transaction_id.as_deref(),
+            Itemization::Form3PItemToLiquidate(s) => s.transaction_id.as_deref(),
+            Itemization::Form1Supplement(_)
+            | Itemization::Form2Supplement(_)
+            | Itemization::Form3ElectionSummary(_)
+            | Itemization::Form3Consolidation(_)
+            | Itemization::Form3PElectionSummary(_)
+            | Itemization::Form3PConsolidation(_) => None,
         }
     }
 
@@ -506,6 +574,8 @@ impl CandidateRef {
 #[derive(Debug)]
 pub struct Layout {
     index: HashMap<String, usize, BuildHasherDefault<Fnv>>,
+    /// How many columns the layout has.
+    len: usize,
 }
 
 /// FNV-1a: column names are short and trusted, and SipHash showed up in
@@ -576,7 +646,10 @@ impl Layout {
                     // As on covers, a repeated name keeps its first column.
                     index.entry(name.clone()).or_insert(i);
                 }
-                Arc::new(Layout { index })
+                Arc::new(Layout {
+                    index,
+                    len: columns.len(),
+                })
             });
         layouts
             .write()
@@ -584,6 +657,32 @@ impl Layout {
             .entry(key)
             .or_insert(layout)
             .clone()
+    }
+
+    /// The layout for a paper `F3PZ1` row that is really the `F3PZ2` totals
+    /// record (see [`Form3PConsolidation`]): the `F3PZ1` layout without
+    /// fields 6–7, the authorized committee. Only for paper layouts (they end
+    /// with an image number, so a row is never cut short) and rows exactly
+    /// two fields short. `None` for any other row.
+    fn paper_f3pz_total(row_type: &str, layout: &Layout, record: &StringRecord) -> Option<Layout> {
+        if !row_type.trim().eq_ignore_ascii_case("F3PZ1")
+            || !layout.index.contains_key("image_number")
+            || record.len() + 2 != layout.len
+        {
+            return None;
+        }
+        let id = *layout.index.get("authorized_committee_id_number")?;
+        let name = *layout.index.get("authorized_committee_name")?;
+        let index = layout
+            .index
+            .iter()
+            .filter(|(_, &i)| i != id && i != name)
+            .map(|(column, &i)| (column.clone(), if i > id.max(name) { i - 2 } else { i }))
+            .collect();
+        Some(Layout {
+            index,
+            len: layout.len - 2,
+        })
     }
 }
 
@@ -623,6 +722,14 @@ pub(crate) fn text_any<F: Fields + ?Sized>(data: &F, keys: &[&str]) -> Option<St
     keys.iter().find_map(|k| text(data, k))
 }
 
+/// The amount in the first of `keys` the layout has, `0.0` if none: for a
+/// line whose column was renamed between versions.
+pub(crate) fn amount_any<F: Fields + ?Sized>(data: &F, keys: &[&str]) -> f64 {
+    keys.iter()
+        .find(|k| data.raw(k).is_some())
+        .map_or(0.0, |k| amount(data, k))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -649,7 +756,14 @@ mod tests {
         assert_eq!(record_family("SC/10"), Some("SC"));
         assert_eq!(record_family("H4"), Some("H4"));
         assert_eq!(record_family("F3XN"), None);
-        assert_eq!(record_family("F3PS"), None);
+        assert_eq!(record_family("F3PN"), None);
+        assert_eq!(record_family("F3PS"), Some("F3PS"));
+        assert_eq!(record_family("F3P31AL"), Some("F3P31"));
+        assert_eq!(record_family("F3PZ2"), Some("F3PZ"));
+        assert_eq!(record_family("f3zt"), Some("F3Z"));
+        assert_eq!(record_family("F3Z1"), Some("F3Z"));
+        assert_eq!(record_family("F1S"), Some("F1S"));
+        assert_eq!(record_family("F1N"), None);
     }
 
     #[test]

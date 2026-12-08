@@ -56,9 +56,19 @@ ScheduleC = _itemizations.ScheduleC
 ScheduleCGuarantor = _itemizations.ScheduleCGuarantor
 ScheduleC1 = _itemizations.ScheduleC1
 ScheduleC2 = _itemizations.ScheduleC2
+Form1JointFundraisingParticipant = _itemizations.Form1JointFundraisingParticipant
+Form1Supplement = _itemizations.Form1Supplement
+Form2Supplement = _itemizations.Form2Supplement
+Form3ElectionSummary = _itemizations.Form3ElectionSummary
+Form3Consolidation = _itemizations.Form3Consolidation
+Form3PElectionSummaryStateAllocation = _itemizations.Form3PElectionSummaryStateAllocation
+Form3PElectionSummary = _itemizations.Form3PElectionSummary
+Form3PConsolidation = _itemizations.Form3PConsolidation
+Form3PItemToLiquidate = _itemizations.Form3PItemToLiquidate
 
 #: What ``Row.itemization`` can be: one class per record family `fec-parser`
-#: types (``SA`` → ``ScheduleA``, ``H4`` → ``ScheduleH4``, ``TEXT`` → ``TextRecord``, …).
+#: types (``SA`` → ``ScheduleA``, ``H4`` → ``ScheduleH4``, ``TEXT`` → ``TextRecord``,
+#: ``F3Z1`` → ``Form3Consolidation``, …).
 Itemization: TypeAlias = (
     ScheduleA
     | ScheduleB
@@ -87,6 +97,13 @@ Itemization: TypeAlias = (
     | ScheduleC
     | ScheduleC1
     | ScheduleC2
+    | Form1Supplement
+    | Form2Supplement
+    | Form3ElectionSummary
+    | Form3Consolidation
+    | Form3PElectionSummary
+    | Form3PConsolidation
+    | Form3PItemToLiquidate
 )
 
 __all__ = [
@@ -122,4 +139,13 @@ __all__ = [
     "ScheduleCGuarantor",
     "ScheduleC1",
     "ScheduleC2",
+    "Form1JointFundraisingParticipant",
+    "Form1Supplement",
+    "Form2Supplement",
+    "Form3ElectionSummary",
+    "Form3Consolidation",
+    "Form3PElectionSummaryStateAllocation",
+    "Form3PElectionSummary",
+    "Form3PConsolidation",
+    "Form3PItemToLiquidate",
 ]

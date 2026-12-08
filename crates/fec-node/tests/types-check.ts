@@ -33,6 +33,9 @@ function exhaustive(i: Itemization): string {
     case "Form9Donation": case "Form9Disbursement": case "Form9Candidate":
     case "Form13Donation": case "Form13Refund": case "ScheduleL": case "TextRecord":
     case "ScheduleA3L": case "ScheduleE": case "ScheduleC": case "ScheduleC1": case "ScheduleC2":
+    case "Form1Supplement": case "Form2Supplement": case "Form3ElectionSummary":
+    case "Form3Consolidation": case "Form3PElectionSummary": case "Form3PConsolidation":
+    case "Form3PItemToLiquidate":
       return i.type;
     default: {
       const never: never = i;

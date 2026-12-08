@@ -84,7 +84,7 @@ mod form2;
 mod form24;
 mod form3;
 mod form3l;
-mod form3p;
+pub(crate) mod form3p;
 mod form3x;
 
 pub use crate::covers::form1::{

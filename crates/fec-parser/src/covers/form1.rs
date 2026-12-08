@@ -9,7 +9,7 @@
 //! - the FEC e-filing format workbook v8.4, sheet `F1`, whose field numbers
 //!   (1–101) are cited as "field N".
 
-use crate::covers::fields::{date, flag, person_name_or_legacy, text, text_or_empty, Data};
+use crate::covers::fields::{date, flag, person_name_or_legacy, text, text_or_empty, Data, Fields};
 use crate::covers::{Address, PersonName};
 use jiff::civil::Date;
 
@@ -313,7 +313,7 @@ pub struct Form1Affiliated {
 }
 
 impl Form1Affiliated {
-    fn from_data(data: &Data) -> Option<Self> {
+    pub(crate) fn from_data<F: Fields + ?Sized>(data: &F) -> Option<Self> {
         let a = Self {
             committee_id: text(data, "affiliated_committee_id_number"),
             committee_name: text(data, "affiliated_committee_name"),
@@ -389,7 +389,7 @@ pub struct Form1Contact {
 }
 
 impl Form1Contact {
-    fn from_prefixed(data: &Data, prefix: &str) -> Self {
+    fn from_prefixed<F: Fields + ?Sized>(data: &F, prefix: &str) -> Self {
         Self {
             name: person_name_or_legacy(data, prefix, &format!("{prefix}name")),
             address: Address::from_prefixed(data, prefix),
@@ -398,7 +398,7 @@ impl Form1Contact {
         }
     }
 
-    fn from_prefixed_opt(data: &Data, prefix: &str) -> Option<Self> {
+    pub(crate) fn from_prefixed_opt<F: Fields + ?Sized>(data: &F, prefix: &str) -> Option<Self> {
         let c = Self::from_prefixed(data, prefix);
         (!c.is_empty()).then_some(c)
     }
@@ -428,7 +428,7 @@ pub struct Form1Bank {
 }
 
 impl Form1Bank {
-    fn from_prefixed(data: &Data, prefix: &str) -> Option<Self> {
+    pub(crate) fn from_prefixed<F: Fields + ?Sized>(data: &F, prefix: &str) -> Option<Self> {
         let b = Self {
             name: text(data, &format!("{prefix}name")),
             address: Address::from_prefixed(data, prefix),

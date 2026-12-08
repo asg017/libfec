@@ -15,7 +15,7 @@ import {
 const GENERATED = new URL("../js/generated/", import.meta.url);
 
 test("ITEMIZATION_TYPES and COVER_TYPES list every union arm", () => {
-  assert.equal(ITEMIZATION_TYPES.length, 27);
+  assert.equal(ITEMIZATION_TYPES.length, 34);
   for (const t of ["ScheduleA", "ScheduleA3L", "ScheduleC1", "TextRecord"]) {
     assert.ok(ITEMIZATION_TYPES.includes(t), t);
   }

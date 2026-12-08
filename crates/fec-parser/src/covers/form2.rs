@@ -1,7 +1,7 @@
 //! Form 2, the Statement of Candidacy (`F2N` / `F2A` cover records).
 
 use crate::covers::fields::{
-    amount_opt, date, flag, person_name_or_legacy, text, text_or_empty, Data,
+    amount_opt, date, flag, person_name_or_legacy, text, text_or_empty, Data, Fields,
 };
 use crate::covers::{Address, PersonName};
 use jiff::civil::Date;
@@ -195,7 +195,7 @@ pub struct Form2Committee {
 }
 
 impl Form2Committee {
-    fn from_prefixed(data: &Data, prefix: &str) -> Self {
+    pub(crate) fn from_prefixed<F: Fields + ?Sized>(data: &F, prefix: &str) -> Self {
         Self {
             id: text(data, &format!("{prefix}id_number")),
             name: text(data, &format!("{prefix}name")),

@@ -1,0 +1,47 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "supplements(\"F2S_1093482_P3.2.fec\")"
+snapshot_kind: text
+---
+{
+  "rows": [
+    "F2A",
+    "F2S x2"
+  ],
+  "supplements": [
+    {
+      "family": "F2S",
+      "form_type": "F2S",
+      "candidate_id": "S6IN00191",
+      "authorized_committee": {
+        "id": null,
+        "name": "YOUNG VICTORY COMMITTEE",
+        "address": {
+          "street_1": "PO BOX 1053",
+          "street_2": null,
+          "city": "BLOOMINGTON",
+          "state": "IN",
+          "zip_code": "474021053"
+        }
+      },
+      "image_number": "201608090200331355"
+    },
+    {
+      "family": "F2S",
+      "form_type": "F2S",
+      "candidate_id": "S6IN00191",
+      "authorized_committee": {
+        "id": null,
+        "name": "HOOSIER LEADERSHIP COMMITTEE",
+        "address": {
+          "street_1": "PO BOX 1053",
+          "street_2": null,
+          "city": "BLOOMINGTON",
+          "state": "IN",
+          "zip_code": "474021053"
+        }
+      },
+      "image_number": "201608090200331355"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "supplements(\"F1S_1914840_v8.5_jfp.fec\")"
+snapshot_kind: text
+---
+{
+  "rows": [
+    "F1A",
+    "F1S"
+  ],
+  "supplements": [
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00852533",
+      "joint_fundraising_participant": {
+        "committee_name": "EQUALITY PAC",
+        "committee_id": "C00550970",
+        "committee_type": "N"
+      },
+      "affiliated": null,
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    }
+  ]
+}

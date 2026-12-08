@@ -1,0 +1,33 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "supplements(\"F1S_337808_v6.1.fec\")"
+snapshot_kind: text
+---
+{
+  "rows": [
+    "F1N",
+    "F1S"
+  ],
+  "supplements": [
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00331496",
+      "joint_fundraising_participant": null,
+      "affiliated": null,
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": {
+        "name": "IndyMac Bank",
+        "address": {
+          "street_1": "225 North Barranca Street",
+          "street_2": null,
+          "city": "West Covina",
+          "state": "CA",
+          "zip_code": "91791"
+        }
+      },
+      "image_number": null
+    }
+  ]
+}

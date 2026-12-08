@@ -1,0 +1,79 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "supplements(\"F3P31_1921987_v8.5_amendment.fec\")"
+snapshot_kind: text
+---
+{
+  "rows": [
+    "F3PA",
+    "TEXT",
+    "SA19A x2",
+    "SA19B",
+    "SA20C",
+    "F3P31AL",
+    "SB23 x3",
+    "SB26",
+    "SC/12 x2",
+    "SC2/12 x4",
+    "SC/12",
+    "SD11",
+    "SD12"
+  ],
+  "supplements": [
+    {
+      "family": "F3P31",
+      "form_type": "F3P31AL",
+      "filer_committee_id": "C00910612",
+      "transaction_id": "F3P31AL.4167",
+      "contributor": {
+        "entity_type": "ORG",
+        "organization_name": "Bank Of America",
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "4166 El Cajon Blvd,",
+          "street_2": null,
+          "city": "San Diego,",
+          "state": "CA",
+          "zip_code": "92105"
+        }
+      },
+      "election_code": "G2028",
+      "item_description": "In-kind -",
+      "item_acquired_date": "2025-10-16",
+      "item_fair_market_value": 578.99,
+      "contributor_employer": null,
+      "contributor_occupation": null,
+      "memo": true,
+      "memo_text": null,
+      "transaction_code": null,
+      "contributor_committee_fec_id": null,
+      "candidate": {
+        "fec_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "office": null,
+        "state": null,
+        "district": null
+      },
+      "conduit_name": null,
+      "conduit_address": {
+        "street_1": null,
+        "street_2": null,
+        "city": null,
+        "state": null,
+        "zip_code": null
+      }
+    }
+  ]
+}

@@ -76,7 +76,7 @@ test("itemizationRecords(): value rules on the edge rows", () => {
   assert.equal(r.get(11).rowType, "TEXT");
   assert.equal(r.get(11).values.rec_type, "TEXT");
   assert.ok(!("form_type" in r.get(11).values));
-  assert.equal(r.get(15).rowType, "F3S");
+  assert.equal(r.get(15).rowType, "F99");
   assert.equal(r.get(16).rowType, "F3PS");
   assert.equal(r.get(16).values.net_contributions, "125.50"); // a text column in the mapping
   assert.equal(r.get(16).values.a_i_individuals_itemized, 7);
@@ -97,7 +97,7 @@ test("itemizations(): types, Unknown for rows with no struct, garbage as the par
     items.map((x) => x.type),
     [
       "ScheduleA", "ScheduleA", "ScheduleA", "ScheduleA", "ScheduleA", "ScheduleA", "ScheduleA", "ScheduleA",
-      "TextRecord", "ScheduleA3L", "ScheduleC", "ScheduleC1", "Unknown", "Unknown",
+      "TextRecord", "ScheduleA3L", "ScheduleC", "ScheduleC1", "Unknown", "Form3PElectionSummary",
       "ScheduleA", "ScheduleA", "ScheduleA",
     ],
   );
@@ -113,16 +113,17 @@ test("itemizations(): types, Unknown for rows with no struct, garbage as the par
   assert.equal(at(17).contributor.name.last_name, 'O"Brien');
   assert.equal(at(18).contributor.name.last_name, "Last");
   assert.equal(at(19).contributor.name.last_name, '"A');
-  // F3S (mapped, no struct) and F3PS (a summary record) come out as Unknown.
-  for (const [line, formType] of [[15, "F3S"], [16, "F3PS"]]) {
-    const u = at(line);
-    assert.ok(u instanceof Unknown);
-    assert.equal(u.formType, formType);
-    assert.equal(u.record.rowType, formType);
-    assert.equal(u.record.line, line);
-    assert.deepEqual(u.toJSON(), { type: "Unknown", formType, values: u.record.values });
-  }
-  assert.equal(at(16).record.values.a_i_individuals_itemized, 7);
+  // F99 (a cover form, mapped, with no itemization struct) comes out as Unknown.
+  const u = at(15);
+  assert.ok(u instanceof Unknown);
+  assert.equal(u.formType, "F99");
+  assert.equal(u.record.rowType, "F99");
+  assert.equal(u.record.line, 15);
+  assert.deepEqual(u.toJSON(), { type: "Unknown", formType: "F99", values: u.record.values });
+  // F3PS, a supplement, types.
+  assert.equal(at(16).form_type, "F3PS");
+  assert.equal(at(16).line14_net_contributions, 125.5);
+  assert.equal(at(16).line17a_i_contributions_from_individuals_itemized, 7);
 });
 
 test("the two views are one-to-one, up to the same error", () => {

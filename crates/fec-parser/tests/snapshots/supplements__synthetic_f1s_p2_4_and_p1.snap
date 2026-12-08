@@ -1,0 +1,106 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "[synthetic(&p2_4, \"P2.4\"), synthetic(&p1, \"P1.0\")]"
+snapshot_kind: text
+---
+[
+  {
+    "family": "F1S",
+    "form_type": "F1S",
+    "filer_committee_id": "C00123456",
+    "joint_fundraising_participant": {
+      "committee_name": "JFR PARTICIPANT",
+      "committee_id": "C00654321",
+      "committee_type": null
+    },
+    "affiliated": {
+      "committee_id": null,
+      "committee_name": "AFFILIATE",
+      "candidate_id": null,
+      "name": {
+        "first_name": "",
+        "last_name": "",
+        "middle_name": null,
+        "prefix": null,
+        "suffix": null
+      },
+      "address": {
+        "street_1": "1 Main St",
+        "street_2": null,
+        "city": "Springfield",
+        "state": "IL",
+        "zip_code": "62701"
+      },
+      "relationship_code": "AFF"
+    },
+    "affiliated_organization_type": null,
+    "agent": {
+      "name": {
+        "first_name": "Ann",
+        "last_name": "Agent",
+        "middle_name": null,
+        "prefix": null,
+        "suffix": null
+      },
+      "address": {
+        "street_1": "2 Main St",
+        "street_2": null,
+        "city": "Springfield",
+        "state": "IL",
+        "zip_code": "62701"
+      },
+      "title": "Agent",
+      "telephone": "5555555555"
+    },
+    "bank": {
+      "name": "BANK",
+      "address": {
+        "street_1": "3 Main St",
+        "street_2": null,
+        "city": "Springfield",
+        "state": "IL",
+        "zip_code": "62701"
+      }
+    },
+    "image_number": "200801010300000001"
+  },
+  {
+    "family": "F1S",
+    "form_type": "F1S",
+    "filer_committee_id": "C00123456",
+    "joint_fundraising_participant": null,
+    "affiliated": {
+      "committee_id": null,
+      "committee_name": "AFFILIATE",
+      "candidate_id": null,
+      "name": {
+        "first_name": "",
+        "last_name": "",
+        "middle_name": null,
+        "prefix": null,
+        "suffix": null
+      },
+      "address": {
+        "street_1": "1 Main St",
+        "street_2": null,
+        "city": "Springfield",
+        "state": "IL",
+        "zip_code": "62701"
+      },
+      "relationship_code": "ORG"
+    },
+    "affiliated_organization_type": "C",
+    "agent": null,
+    "bank": {
+      "name": "BANK",
+      "address": {
+        "street_1": "3 Main St",
+        "street_2": null,
+        "city": "Springfield",
+        "state": "IL",
+        "zip_code": "62701"
+      }
+    },
+    "image_number": "200101010300000001"
+  }
+]

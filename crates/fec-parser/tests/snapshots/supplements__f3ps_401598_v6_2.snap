@@ -1,0 +1,274 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "supplements(\"F3PS_401598_v6.2.fec\")"
+snapshot_kind: text
+---
+{
+  "rows": [
+    "F3PN",
+    "F3PS",
+    "SC/12 x10",
+    "SD12 x3"
+  ],
+  "supplements": [
+    {
+      "family": "F3PS",
+      "form_type": "F3PS",
+      "filer_committee_id": "C00301465",
+      "date_general_election": "2008-11-04",
+      "date_day_after_general_election": "2008-11-05",
+      "line14_net_contributions": 0.0,
+      "line15_net_operating_expenditures": 0.0,
+      "line16_federal_funds": 0.0,
+      "line17a_i_contributions_from_individuals_itemized": 0.0,
+      "line17a_ii_contributions_from_individuals_unitemized": 0.0,
+      "line17a_iii_contributions_from_individuals_total": 0.0,
+      "line17b_political_party_committees": 0.0,
+      "line17c_other_political_committees": 0.0,
+      "line17d_the_candidate": 0.0,
+      "line17e_total_contributions": 0.0,
+      "line18_transfers_from_other_authorized_committee": 0.0,
+      "line19a_loans_received_from_or_guaranteed_by_candidate": 0.0,
+      "line19b_other_loans": 0.0,
+      "line19c_total_loans": 0.0,
+      "line20a_offsets_to_expenditures_operating": 0.0,
+      "line20b_offsets_to_expenditures_fundraising": 0.0,
+      "line20c_offsets_to_expenditures_legal_and_accounting": 0.0,
+      "line20d_offsets_to_expenditures_total": 0.0,
+      "line21_other_receipts": 0.0,
+      "line22_total_receipts": 0.0,
+      "line23_operating_expenditures": 0.0,
+      "line24_transfers_to_other_authorized_committees": 0.0,
+      "line25_fundraising_disbursements": 0.0,
+      "line26_exempt_legal_and_accounting_disbursements": 0.0,
+      "line27a_loan_repayments_candidate": 0.0,
+      "line27b_loan_repayments_other": 0.0,
+      "line27c_loan_repayments_total": 0.0,
+      "line28a_refunds_to_individuals": 0.0,
+      "line28b_refunds_to_political_party_committees": 0.0,
+      "line28c_refunds_to_other_political_committees": 0.0,
+      "line28d_refunds_total": 0.0,
+      "line29_other_disbursements": 0.0,
+      "line30_total_disbursements": 0.0,
+      "state_allocations": [
+        {
+          "state": "Alabama",
+          "amount": 0.0
+        },
+        {
+          "state": "Alaska",
+          "amount": 0.0
+        },
+        {
+          "state": "Arizona",
+          "amount": 0.0
+        },
+        {
+          "state": "Arkansas",
+          "amount": 0.0
+        },
+        {
+          "state": "California",
+          "amount": 0.0
+        },
+        {
+          "state": "Colorado",
+          "amount": 0.0
+        },
+        {
+          "state": "Connecticut",
+          "amount": 0.0
+        },
+        {
+          "state": "Delaware",
+          "amount": 0.0
+        },
+        {
+          "state": "District of Columbia",
+          "amount": 0.0
+        },
+        {
+          "state": "Florida",
+          "amount": 0.0
+        },
+        {
+          "state": "Georgia",
+          "amount": 0.0
+        },
+        {
+          "state": "Hawaii",
+          "amount": 0.0
+        },
+        {
+          "state": "Idaho",
+          "amount": 0.0
+        },
+        {
+          "state": "Illinois",
+          "amount": 0.0
+        },
+        {
+          "state": "Indiana",
+          "amount": 0.0
+        },
+        {
+          "state": "Iowa",
+          "amount": 0.0
+        },
+        {
+          "state": "Kansas",
+          "amount": 0.0
+        },
+        {
+          "state": "Kentucky",
+          "amount": 0.0
+        },
+        {
+          "state": "Louisiana",
+          "amount": 0.0
+        },
+        {
+          "state": "Maine",
+          "amount": 0.0
+        },
+        {
+          "state": "Maryland",
+          "amount": 0.0
+        },
+        {
+          "state": "Massachusetts",
+          "amount": 0.0
+        },
+        {
+          "state": "Michigan",
+          "amount": 0.0
+        },
+        {
+          "state": "Minnesota",
+          "amount": 0.0
+        },
+        {
+          "state": "Mississippi",
+          "amount": 0.0
+        },
+        {
+          "state": "Missouri",
+          "amount": 0.0
+        },
+        {
+          "state": "Montana",
+          "amount": 0.0
+        },
+        {
+          "state": "Nebraska",
+          "amount": 0.0
+        },
+        {
+          "state": "Nevada",
+          "amount": 0.0
+        },
+        {
+          "state": "New Hampshire",
+          "amount": 0.0
+        },
+        {
+          "state": "New Jersey",
+          "amount": 0.0
+        },
+        {
+          "state": "New Mexico",
+          "amount": 0.0
+        },
+        {
+          "state": "New York",
+          "amount": 0.0
+        },
+        {
+          "state": "North Carolina",
+          "amount": 0.0
+        },
+        {
+          "state": "North Dakota",
+          "amount": 0.0
+        },
+        {
+          "state": "Ohio",
+          "amount": 0.0
+        },
+        {
+          "state": "Oklahoma",
+          "amount": 0.0
+        },
+        {
+          "state": "Oregon",
+          "amount": 0.0
+        },
+        {
+          "state": "Pennsylvania",
+          "amount": 0.0
+        },
+        {
+          "state": "Rhode Island",
+          "amount": 0.0
+        },
+        {
+          "state": "South Carolina",
+          "amount": 0.0
+        },
+        {
+          "state": "South Dakota",
+          "amount": 0.0
+        },
+        {
+          "state": "Tennessee",
+          "amount": 0.0
+        },
+        {
+          "state": "Texas",
+          "amount": 0.0
+        },
+        {
+          "state": "Utah",
+          "amount": 0.0
+        },
+        {
+          "state": "Vermont",
+          "amount": 0.0
+        },
+        {
+          "state": "Virginia",
+          "amount": 0.0
+        },
+        {
+          "state": "Washington",
+          "amount": 0.0
+        },
+        {
+          "state": "West Virginia",
+          "amount": 0.0
+        },
+        {
+          "state": "Wisconsin",
+          "amount": 0.0
+        },
+        {
+          "state": "Wyoming",
+          "amount": 0.0
+        },
+        {
+          "state": "Puerto Rico",
+          "amount": 0.0
+        },
+        {
+          "state": "Guam",
+          "amount": 0.0
+        },
+        {
+          "state": "Virgin Islands",
+          "amount": 0.0
+        }
+      ],
+      "state_allocations_total": 0.0
+    }
+  ]
+}

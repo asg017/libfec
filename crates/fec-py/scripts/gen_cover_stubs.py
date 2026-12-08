@@ -135,7 +135,10 @@ TARGETS = [
         SRC / "itemizations",
         "Itemization",
         lambda: union_members(SRC / "itemizations"),
-        ["from .covers import Address, DetailedSummaryRow, PersonName"],
+        [
+            "from .covers import (Address, DetailedSummaryRow, Form1Affiliated, Form1Bank,"
+            " Form1Contact, Form2Committee, PersonName)"
+        ],
     ),
 ]
 

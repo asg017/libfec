@@ -1,0 +1,65 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "supplements(\"F2S_1910645_v8.4_then-text.fec\")"
+snapshot_kind: text
+---
+{
+  "rows": [
+    "F2A",
+    "F2S x3",
+    "TEXT"
+  ],
+  "supplements": [
+    {
+      "family": "F2S",
+      "form_type": "F2S",
+      "candidate_id": "P80007982",
+      "authorized_committee": {
+        "id": "C00910612",
+        "name": "JIMMY LE Victory Freedom Fund",
+        "address": {
+          "street_1": "Sports Center, 4400 Massachusetts",
+          "street_2": null,
+          "city": "Washington DC",
+          "state": "DC",
+          "zip_code": "20016"
+        }
+      },
+      "image_number": null
+    },
+    {
+      "family": "F2S",
+      "form_type": "F2S",
+      "candidate_id": "P80007982",
+      "authorized_committee": {
+        "id": "C00910612",
+        "name": "JIMMY LE 48th President  America Protect Freedom Save A Day",
+        "address": {
+          "street_1": "1 Beaver Stadium, University Park,",
+          "street_2": null,
+          "city": "Pennsylvania",
+          "state": "PA",
+          "zip_code": "16802"
+        }
+      },
+      "image_number": null
+    },
+    {
+      "family": "F2S",
+      "form_type": "F2S",
+      "candidate_id": "P80007982",
+      "authorized_committee": {
+        "id": "C00910612",
+        "name": "JIMMY LE 48",
+        "address": {
+          "street_1": "510 Centerville Rd, Lancaster,",
+          "street_2": null,
+          "city": "Pennsylvania",
+          "state": "PA",
+          "zip_code": "17601"
+        }
+      },
+      "image_number": null
+    }
+  ]
+}

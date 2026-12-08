@@ -125,6 +125,22 @@ cover_class!(
     "line_number" py_line_number = line_number -> Option<&str>,
 );
 
+cover_class!(
+    Form1JointFundraisingParticipant,
+    "committee_type_label" py_committee_type_label = committee_type_label -> Label,
+);
+cover_class!(Form1Supplement);
+cover_class!(Form2Supplement);
+cover_class!(Form3ElectionSummary);
+cover_class!(Form3Consolidation);
+cover_class!(Form3PElectionSummaryStateAllocation);
+cover_class!(Form3PElectionSummary);
+cover_class!(Form3PConsolidation);
+cover_class!(
+    Form3PItemToLiquidate,
+    "election_code_label" py_election_code_label = election_code_label -> Label,
+);
+
 /// An [`Itemization`] as an instance of its schedule's class.
 pub fn itemization_to_py(py: Python<'_>, item: Itemization) -> PyResult<Bound<'_, PyAny>> {
     Ok(match item {
@@ -155,6 +171,13 @@ pub fn itemization_to_py(py: Python<'_>, item: Itemization) -> PyResult<Bound<'_
         Itemization::ScheduleC(s) => Bound::new(py, *s)?.into_any(),
         Itemization::ScheduleC1(s) => Bound::new(py, *s)?.into_any(),
         Itemization::ScheduleC2(s) => Bound::new(py, *s)?.into_any(),
+        Itemization::Form1Supplement(s) => Bound::new(py, *s)?.into_any(),
+        Itemization::Form2Supplement(s) => Bound::new(py, *s)?.into_any(),
+        Itemization::Form3ElectionSummary(s) => Bound::new(py, *s)?.into_any(),
+        Itemization::Form3Consolidation(s) => Bound::new(py, *s)?.into_any(),
+        Itemization::Form3PElectionSummary(s) => Bound::new(py, *s)?.into_any(),
+        Itemization::Form3PConsolidation(s) => Bound::new(py, *s)?.into_any(),
+        Itemization::Form3PItemToLiquidate(s) => Bound::new(py, *s)?.into_any(),
     })
 }
 
@@ -195,6 +218,15 @@ pub fn add_classes(module: &Bound<'_, PyModule>) -> PyResult<()> {
         ScheduleCGuarantor,
         ScheduleC1,
         ScheduleC2,
+        Form1JointFundraisingParticipant,
+        Form1Supplement,
+        Form2Supplement,
+        Form3ElectionSummary,
+        Form3Consolidation,
+        Form3PElectionSummaryStateAllocation,
+        Form3PElectionSummary,
+        Form3PConsolidation,
+        Form3PItemToLiquidate,
     );
     Ok(())
 }

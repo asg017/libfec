@@ -638,7 +638,7 @@ pub struct Form3PStateAllocation {
 }
 
 /// `(column suffix, name printed on the form)` for each allocation row.
-const STATE_ALLOCATION_COLUMNS: [(&str, &str); 54] = [
+pub(crate) const STATE_ALLOCATION_COLUMNS: [(&str, &str); 54] = [
     ("alabama", "Alabama"),
     ("alaska", "Alaska"),
     ("arizona", "Arizona"),

@@ -51,8 +51,8 @@ const ROWS = [
   ["SA3L", row("SA3L", { filer_committee_id_number: "C00900860", transaction_id: "L1", lobbyist_registrant_last_name: "Lobby", bundled_amount_period: "10" })],
   ["SC/10", row("SC/10", { filer_committee_id_number: "C00900860", transaction_id_number: "C1", lender_organization_name: "Bank", loan_amount_original: "100" })],
   ["SC1/10", row("SC1/10", { filer_committee_id_number: "C00900860", transaction_id_number: "C2", lender_organization_name: "Bank", loan_amount: "100" })],
-  ["mapped, no struct", row("F3S", { filer_committee_id_number: "C00900860" })],
-  ["summary record, no struct", row("F3PS", { filer_committee_id_number: "C00900860", net_contributions: "125.50", a_i_individuals_itemized: "7" })],
+  ["mapped, no struct (a cover form after the cover)", row("F99", { filer_committee_id_number: "C00900860" })],
+  ["supplement", row("F3PS", { filer_committee_id_number: "C00900860", net_contributions: "125.50", a_i_individuals_itemized: "7" })],
   // Quotes last: quoting is off (only a pair wrapping a whole field comes
   // off), so a quoted \n still ends the line and a quoted \x1c still splits
   // fields. The quoted \n splits off a line `C"…`, which has no mapping.

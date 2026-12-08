@@ -1,0 +1,30 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "supplements(\"F2S_1921931_v8.5.fec\")"
+snapshot_kind: text
+---
+{
+  "rows": [
+    "F2N",
+    "F2S"
+  ],
+  "supplements": [
+    {
+      "family": "F2S",
+      "form_type": "F2S",
+      "candidate_id": "S6MA00296",
+      "authorized_committee": {
+        "id": null,
+        "name": "Serve America Victory Fund",
+        "address": {
+          "street_1": "PO Box 2013",
+          "street_2": null,
+          "city": "Salem",
+          "state": "MA",
+          "zip_code": "01970"
+        }
+      },
+      "image_number": null
+    }
+  ]
+}
