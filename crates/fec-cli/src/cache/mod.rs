@@ -466,7 +466,6 @@ impl Cache {
         filing_id: FecFilingId,
         pb: &Option<ProgressBar>,
     ) -> Result<CachedFiling> {
-        let url = filing_id.filing_url();
         let part_path = cache_directory
             .join(filing_id.to_bare())
             .with_extension("fec.part");
@@ -477,11 +476,13 @@ impl Cache {
         File::create(&part_path).context("Failed to create part file")?;
         let mut f = File::create(&output_path).context("Failed to create output file")?;
 
-        let request = ureq::get(url.to_string());
-        let mut response = request.call().context(format!(
-            "Failed to download filing {:?} from {}",
-            filing_id, url
-        ))?;
+        // The e-filing URL, or the paper-filing one if that's a 404.
+        let (_, mut response) = crate::sourcer::get_by_filing_id(
+            crate::sourcer::DOCQUERY,
+            &filing_id.to_bare(),
+            |url| ureq::get(url.as_str()).call(),
+        )
+        .with_context(|| format!("Failed to download filing {:?}", filing_id))?;
         let length: usize = response
             .headers()
             .get("Content-Length")

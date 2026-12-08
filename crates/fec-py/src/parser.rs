@@ -461,6 +461,77 @@ impl Filing {
     }
 }
 
+/// `urlopen` one docquery URL with libfec's User-Agent.
+fn urlopen<'py>(py: Python<'py>, url: &str, timeout: f64) -> PyResult<Bound<'py, PyAny>> {
+    let urllib = py.import("urllib.request")?;
+    let headers = PyDict::new(py);
+    headers.set_item(
+        "User-Agent",
+        concat!("libfec-python/", env!("CARGO_PKG_VERSION")),
+    )?;
+    let request = urllib.call_method1("Request", (url, py.None(), headers))?;
+    let kwargs = PyDict::new(py);
+    kwargs.set_item("timeout", timeout)?;
+    // Looked up at call time, so tests can monkeypatch `urllib.request.urlopen`.
+    urllib.call_method("urlopen", (request,), Some(&kwargs))
+}
+
+/// Whether `err` is a `urllib.error.HTTPError` with status 404.
+fn is_http_404(py: Python<'_>, err: &PyErr) -> PyResult<bool> {
+    let http_error = py.import("urllib.error")?.getattr("HTTPError")?;
+    if !err.matches(py, &http_error)? {
+        return Ok(false);
+    }
+    let value = err.value(py);
+    Ok(value
+        .getattr("code")
+        .and_then(|code| code.extract::<i64>())
+        .is_ok_and(|code| code == 404))
+}
+
+/// Open the response for filing `id`: the e-filing URL, then — on a 404 only —
+/// the paper-filing URL.  Each request gets the full `timeout` (urllib's
+/// timeout is per socket operation, not an overall budget).  When both 404,
+/// raises an `HTTPError` 404 naming both URLs, chained from the paper one.
+fn open_filing_url<'py>(py: Python<'py>, id: &str, timeout: f64) -> PyResult<Bound<'py, PyAny>> {
+    let efile = format!("https://docquery.fec.gov/dcdev/posted/{id}.fec");
+    let err = match urlopen(py, &efile, timeout) {
+        Ok(response) => return Ok(response),
+        Err(err) if is_http_404(py, &err)? => err,
+        Err(err) => return Err(err),
+    };
+    close_http_error(py, &err);
+
+    let paper = format!("https://docquery.fec.gov/paper/posted/{id}.fec");
+    let err = match urlopen(py, &paper, timeout) {
+        Ok(response) => return Ok(response),
+        Err(err) if is_http_404(py, &err)? => err,
+        Err(err) => return Err(err),
+    };
+    close_http_error(py, &err);
+
+    let value = err.value(py);
+    let headers = value
+        .getattr("hdrs")
+        .unwrap_or_else(|_| py.None().into_bound(py));
+    let msg = format!("Not Found: filing {id} is at neither {efile} nor {paper}");
+    let not_found = py.import("urllib.error")?.getattr("HTTPError")?.call1((
+        paper,
+        404,
+        msg,
+        headers,
+        py.None(),
+    ))?;
+    let not_found = PyErr::from_value(not_found);
+    not_found.set_cause(py, Some(err));
+    Err(not_found)
+}
+
+/// Best-effort close of a discarded `HTTPError`'s response body.
+fn close_http_error(py: Python<'_>, err: &PyErr) {
+    let _ = err.value(py).call_method0("close");
+}
+
 #[pymethods]
 impl Filing {
     /// Open a filing for streaming.
@@ -476,27 +547,21 @@ impl Filing {
     /// Download a filing from docquery.fec.gov by its id (`1721696`,
     /// `"1721696"` or `"FEC-1721696"`).
     ///
+    /// Electronic filings are tried first (`/dcdev/posted/<id>.fec`); on a 404
+    /// only, the paper location (`/paper/posted/<id>.fec`) is tried next.  Ids
+    /// are one namespace across both, so the fallback can't find a different
+    /// filing.
+    ///
     /// Stdlib only: `urllib` streams the download into an anonymous temporary
     /// file, which is memory-mapped, so the filing is never held in Python
     /// memory and can be read in as many passes as a path can.  HTTP and network
     /// errors propagate as `urllib.error` exceptions (`HTTPError` 404 for an
-    /// unknown id).
+    /// id at neither location).
     #[staticmethod]
     #[pyo3(signature = (filing_id, /, *, timeout = 60.0))]
     fn from_id(py: Python<'_>, filing_id: &Bound<'_, PyAny>, timeout: f64) -> PyResult<Self> {
         let id = normalize_filing_id(filing_id)?;
-        let url = format!("https://docquery.fec.gov/dcdev/posted/{id}.fec");
-
-        let urllib = py.import("urllib.request")?;
-        let headers = PyDict::new(py);
-        headers.set_item(
-            "User-Agent",
-            concat!("libfec-python/", env!("CARGO_PKG_VERSION")),
-        )?;
-        let request = urllib.call_method1("Request", (url, py.None(), headers))?;
-        let kwargs = PyDict::new(py);
-        kwargs.set_item("timeout", timeout)?;
-        let response = urllib.call_method("urlopen", (request,), Some(&kwargs))?;
+        let response = open_filing_url(py, &id, timeout)?;
 
         let spooled = (|| -> PyResult<Bound<'_, PyAny>> {
             let tmp = py.import("tempfile")?.call_method0("TemporaryFile")?;

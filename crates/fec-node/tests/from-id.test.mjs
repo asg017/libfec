@@ -108,6 +108,81 @@ test("fromId: 404 is ERR_FILING_NOT_FOUND, other non-2xx ERR_HTTP, with status",
   });
 });
 
+const PAPER_1721696 = "https://docquery.fec.gov/paper/posted/1721696.fec";
+const status = (code, text = "") => () => new Response("", { status: code, statusText: text });
+/** A fetch answering each URL from `routes`: a status number, or the fixture for `"ok"`. */
+const routed = (routes) => (url) => (routes[url] === "ok" ? ok() : status(routes[url])());
+
+test("fromId: a dcdev 404 falls back to the paper URL", async () => {
+  let filing;
+  const calls = await withFetch(routed({ [URL_1721696]: 404, [PAPER_1721696]: "ok" }), async () => {
+    filing = await Filing.fromId(1721696);
+  });
+  assert.deepEqual(calls.map((c) => c.url), [URL_1721696, PAPER_1721696]);
+  // Same headers and the same deadline signal on both requests.
+  assert.equal(calls[1].init.headers["User-Agent"], `libfec-js/${version}`);
+  assert.equal(calls[1].init.signal, calls[0].init.signal);
+  assert.equal(filing.id, "1721696");
+  assert.equal(filing.filerName, "PFIZER INC. PAC");
+  filing.close();
+});
+
+test("fromId: 404 at both URLs is ERR_FILING_NOT_FOUND naming both", async () => {
+  const calls = await withFetch(status(404, "Not Found"), async () => {
+    await assert.rejects(Filing.fromId(1721696), (e) => {
+      assert.ok(e instanceof FecError);
+      assert.equal(e.code, "ERR_FILING_NOT_FOUND");
+      assert.equal(e.status, 404);
+      assert.ok(e.message.includes(URL_1721696), e.message);
+      assert.ok(e.message.includes(PAPER_1721696), e.message);
+      return true;
+    });
+  });
+  assert.deepEqual(calls.map((c) => c.url), [URL_1721696, PAPER_1721696]);
+});
+
+test("fromId: a non-404 error never falls back", async () => {
+  for (const code of [403, 500, 503]) {
+    const calls = await withFetch(routed({ [URL_1721696]: code, [PAPER_1721696]: "ok" }), async () => {
+      await assert.rejects(Filing.fromId(1721696), { code: "ERR_HTTP", status: code });
+    });
+    assert.deepEqual(calls.map((c) => c.url), [URL_1721696]);
+  }
+  const boom = new TypeError("fetch failed");
+  const calls = await withFetch(() => Promise.reject(boom), async () => {
+    await assert.rejects(Filing.fromId(1721696), (e) => e === boom);
+  });
+  assert.equal(calls.length, 1);
+  // A non-404 from the paper URL is ERR_HTTP naming the paper URL.
+  await withFetch(routed({ [URL_1721696]: 404, [PAPER_1721696]: 502 }), async () => {
+    await assert.rejects(Filing.fromId(1721696), (e) => e.code === "ERR_HTTP" && e.status === 502 && e.message.includes(PAPER_1721696));
+  });
+});
+
+test("fromId: the proxy applies to the paper URL too, and only after a 404", async () => {
+  const seen = [];
+  const proxy = (u) => {
+    seen.push(u);
+    return `https://p.example/x?${encodeURIComponent(u)}`;
+  };
+  const via = (u) => `https://p.example/x?${encodeURIComponent(u)}`;
+  const calls = await withFetch(routed({ [via(URL_1721696)]: 404, [via(PAPER_1721696)]: "ok" }), async () => {
+    (await Filing.fromId(1721696, { proxy })).close();
+  });
+  assert.deepEqual(calls.map((c) => c.url), [via(URL_1721696), via(PAPER_1721696)]);
+  assert.deepEqual(seen, [URL_1721696, PAPER_1721696]);
+  seen.length = 0;
+  await withFetch(ok, async () => (await Filing.fromId(1721696, { proxy })).close());
+  assert.deepEqual(seen, [URL_1721696]);
+  for (const prefix of ["https://p.example/?url=", "https://p.example/get/{url}/raw"]) {
+    const expand = (u) => (prefix.includes("{url}") ? prefix.replace("{url}", encodeURIComponent(u)) : prefix + encodeURIComponent(u));
+    const calls = await withFetch(status(404), async () => {
+      await assert.rejects(Filing.fromId(1721696, { proxy: prefix }), { code: "ERR_FILING_NOT_FOUND" });
+    });
+    assert.deepEqual(calls.map((c) => c.url), [expand(URL_1721696), expand(PAPER_1721696)]);
+  }
+});
+
 test("fromId: an empty download is a parse error; a network error passes through", async () => {
   await withFetch(() => new Response(new Uint8Array(0)), async () => {
     await assert.rejects(Filing.fromId(1), FecParseError);
@@ -262,4 +337,16 @@ test("fromId: the download is read once, in as many passes as a path", async () 
   assert.equal(calls.length, 1);
   filing.close();
   path.close();
+});
+
+test("fromId: the timeout is one budget across both requests", async () => {
+  const calls = await withFetch(
+    (url, init) => (url === URL_1721696 ? new Promise((r) => setTimeout(() => r(status(404)()), 30)) : hang(url, init)),
+    async () => {
+      const started = Date.now();
+      await assert.rejects(Filing.fromId(1721696, { timeout: 60 }), { name: "TimeoutError" });
+      assert.ok(Date.now() - started < 1_000);
+    },
+  );
+  assert.deepEqual(calls.map((c) => c.url), [URL_1721696, PAPER_1721696]);
 });

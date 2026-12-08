@@ -20,6 +20,16 @@ test("fromId: live download of 1721696 matches the committed fixture", async () 
   }
 });
 
+test("fromId: live paper filing 1958458 (404 under /dcdev/, falls back to /paper/)", async () => {
+  const filing = await Filing.fromId(1958458);
+  try {
+    assert.equal(filing.id, "1958458");
+    assert.match(filing.formType, /^F3P/);
+  } finally {
+    filing.close();
+  }
+});
+
 test("fromId: live 404", async () => {
   await assert.rejects(Filing.fromId(99999999999), (e) => e instanceof FecError && e.code === "ERR_FILING_NOT_FOUND" && e.status === 404);
 });

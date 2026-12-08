@@ -205,10 +205,15 @@ class Filing:
         """Download a filing from docquery.fec.gov by its id (`1721696`,
         `"1721696"` or `"FEC-1721696"`).
 
+        The electronic-filing location (`/dcdev/posted/<id>.fec`) is tried
+        first; if, and only if, it answers 404 the paper-filing location
+        (`/paper/posted/<id>.fec`) is tried next, with the same `timeout`.
+
         The download is spooled to an anonymous temporary file and memory-mapped,
         so it can be read in as many passes as a path.  HTTP and network errors
-        propagate as `urllib.error` exceptions (`HTTPError` 404 for an unknown
-        id); a malformed id raises `ValueError`.
+        propagate as `urllib.error` exceptions (`HTTPError` 404, naming both
+        URLs, for an id found at neither location); a malformed id raises
+        `ValueError`.
         """
 
     @property

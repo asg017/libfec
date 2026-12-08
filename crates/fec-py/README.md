@@ -208,11 +208,15 @@ with Filing.from_id(1721696) as filing:      # Filing.from_id(1721696, timeout=6
     filing.filer_name                         # 'PFIZER INC. PAC'
 ```
 
+Paper filings work too: the electronic-filing URL (`/dcdev/posted/<id>.fec`) is tried first, and
+only if it answers 404 is the paper-filing URL (`/paper/posted/<id>.fec`) tried, with the same
+`timeout`. Filing ids are one namespace across both, so the fallback can't find a different filing.
+
 The download is streamed into an anonymous temporary file, which is memory-mapped rather than read
 into Python, so even a multi-gigabyte filing costs little memory and can be read in as many passes
 as a path. The whole file is downloaded before parsing starts. HTTP and network errors propagate
-as `urllib.error` exceptions — an unknown id is an `HTTPError` with `.code == 404` — and a
-malformed id raises `ValueError` without making a request.
+as `urllib.error` exceptions — an id at neither location is an `HTTPError` with `.code == 404`
+whose message names both URLs — and a malformed id raises `ValueError` without making a request.
 
 ### Typed covers
 

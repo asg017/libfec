@@ -821,6 +821,74 @@ class TestFromId:
             Filing.from_id(99999999999)
         assert ei.value.code == 404
 
+    @staticmethod
+    def routed_urlopen(monkeypatch, routes):
+        """Patch ``urlopen`` to answer each URL from ``routes`` (bytes or an
+        HTTP status code) and return the list of URLs requested."""
+        seen: list[tuple[str, float]] = []
+
+        def urlopen(request, timeout):
+            seen.append((request.full_url, timeout))
+            answer = routes[request.full_url]
+            if isinstance(answer, int):
+                raise urllib.error.HTTPError(request.full_url, answer, "nope", {}, None)  # type: ignore[arg-type]
+            return io.BytesIO(answer)
+
+        monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+        return seen
+
+    EFILE = "https://docquery.fec.gov/dcdev/posted/1958458.fec"
+    PAPER = "https://docquery.fec.gov/paper/posted/1958458.fec"
+
+    def test_paper_fallback_on_404(self, monkeypatch, sample_fec_bytes):
+        seen = self.routed_urlopen(monkeypatch, {self.EFILE: 404, self.PAPER: sample_fec_bytes})
+
+        filing = Filing.from_id(1958458, timeout=7)
+
+        assert seen == [(self.EFILE, 7), (self.PAPER, 7)]
+        assert filing.id == "1958458"
+        assert len(list(filing.itemizations)) == 20
+
+    def test_both_404_is_http_404_naming_both(self, monkeypatch):
+        seen = self.routed_urlopen(monkeypatch, {self.EFILE: 404, self.PAPER: 404})
+
+        with pytest.raises(urllib.error.HTTPError) as ei:
+            Filing.from_id(1958458)
+
+        assert ei.value.code == 404
+        assert self.EFILE in str(ei.value) and self.PAPER in str(ei.value)
+        assert isinstance(ei.value.__cause__, urllib.error.HTTPError)
+        assert [url for url, _ in seen] == [self.EFILE, self.PAPER]
+
+    @pytest.mark.parametrize("status", [403, 500, 503])
+    def test_non_404_does_not_fall_back(self, monkeypatch, sample_fec_bytes, status):
+        seen = self.routed_urlopen(monkeypatch, {self.EFILE: status, self.PAPER: sample_fec_bytes})
+
+        with pytest.raises(urllib.error.HTTPError) as ei:
+            Filing.from_id(1958458)
+
+        assert ei.value.code == status
+        assert [url for url, _ in seen] == [self.EFILE]
+
+    def test_network_error_does_not_fall_back(self, monkeypatch):
+        seen: list[str] = []
+
+        def urlopen(request, timeout):
+            seen.append(request.full_url)
+            raise urllib.error.URLError("connection refused")
+
+        monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+        with pytest.raises(urllib.error.URLError):
+            Filing.from_id(1958458)
+        assert seen == [self.EFILE]
+
+    def test_paper_non_404_propagates(self, monkeypatch):
+        self.routed_urlopen(monkeypatch, {self.EFILE: 404, self.PAPER: 500})
+
+        with pytest.raises(urllib.error.HTTPError) as ei:
+            Filing.from_id(1958458)
+        assert ei.value.code == 500
+
     def test_empty_download_is_parse_error(self, monkeypatch):
         monkeypatch.setattr(urllib.request, "urlopen", lambda request, timeout: io.BytesIO(b""))
         with pytest.raises(FecParseError):
@@ -832,6 +900,13 @@ class TestFromId:
 
         assert filing.filer_name == "PFIZER INC. PAC"
         assert sum(1 for _ in filing.itemizations) == 1387
+
+    @pytest.mark.network
+    def test_live_paper_download(self):
+        filing = Filing.from_id(1958458)  # a paper F3P: 404 under /dcdev/
+
+        assert filing.id == "1958458"
+        assert filing.form_type.startswith("F3P")
 
 
 @pytest.fixture

@@ -251,10 +251,15 @@ export class Filing implements Disposable {
   }
 
   /**
-   * Download an electronic filing from docquery.fec.gov
-   * (`https://docquery.fec.gov/dcdev/posted/<id>.fec`) into memory and open
-   * it, with {@link Filing.id} set. Mirrors Python's `Filing.from_id`; like
-   * it, there is no fallback to paper filings.
+   * Download a filing from docquery.fec.gov into memory and open it, with
+   * {@link Filing.id} set. Mirrors Python's `Filing.from_id`.
+   *
+   * The electronic-filing URL (`https://docquery.fec.gov/dcdev/posted/<id>.fec`)
+   * is tried first; if, and only if, it answers 404, the paper-filing URL
+   * (`https://docquery.fec.gov/paper/posted/<id>.fec`) is tried next. Filing
+   * ids are one namespace across both, so the fallback can't find a different
+   * filing. The {@link FromIdOptions.proxy}, `signal` and `timeout` apply to
+   * both requests; the timeout is one budget for the two together.
    *
    * ```ts
    * const filing = await Filing.fromId(1721696); // or "1721696", "FEC-1721696"
@@ -267,8 +272,9 @@ export class Filing implements Disposable {
    *
    * @param id - The filing ID: digits, optionally prefixed `FEC-` or `FEC`.
    * @throws `TypeError` for a malformed id or option, before any request;
-   *   {@link FecError} `ERR_FILING_NOT_FOUND` (`status: 404`) if there is no
-   *   such filing, `ERR_HTTP` (with `status`) for any other non-2xx response;
+   *   {@link FecError} `ERR_FILING_NOT_FOUND` (`status: 404`) if neither URL
+   *   has the filing, `ERR_HTTP` (with `status`) for any other non-2xx
+   *   response (from the first request, there is no fallback);
    *   the `fetch()` error on a network failure, an abort or the timeout
    *   (`TimeoutError`); otherwise as the {@link Filing} constructor.
    */
@@ -288,23 +294,34 @@ export class Filing implements Disposable {
     if (signal !== undefined && !(signal instanceof AbortSignal)) {
       throw new TypeError("signal must be an AbortSignal");
     }
-    const target = `https://docquery.fec.gov/dcdev/posted/${filingId}.fec`;
-    const url = proxied(target, proxy);
+    const efile = proxied(`https://docquery.fec.gov/dcdev/posted/${filingId}.fec`, proxy);
     // A browser ignores User-Agent at best, and at worst preflights for it.
     const headers: { [name: string]: string } = inBrowser() ? {} : { "User-Agent": `libfec-js/${native.version()}` };
+    // One deadline for both requests: `timeout` bounds the whole call.
     const deadline = withTimeout(signal, timeout);
     let bytes: Uint8Array;
     try {
-      const response = await fetchExplained(url, { headers, signal: deadline.signal }, proxy);
+      const get = async (target: string): Promise<Response> => {
+        const response = await fetchExplained(target, { headers, signal: deadline.signal }, proxy);
+        if (!response.ok) void response.body?.cancel().catch(() => {});
+        return response;
+      };
+      let url = efile;
+      let response = await get(url);
+      // Paper filings 404 under /dcdev/; only a 404 falls back.
+      if (response.status === 404) {
+        const paper = proxied(`https://docquery.fec.gov/paper/posted/${filingId}.fec`, proxy);
+        url = paper;
+        response = await get(url);
+        if (response.status === 404) {
+          throw new FecError(
+            `no filing ${filingId} on docquery.fec.gov (GET ${efile}: 404; GET ${paper}: 404)`,
+            { code: "ERR_FILING_NOT_FOUND", status: 404 },
+          );
+        }
+      }
       if (!response.ok) {
         const status = response.status;
-        void response.body?.cancel().catch(() => {});
-        if (status === 404) {
-          throw new FecError(`no filing ${filingId} on docquery.fec.gov (GET ${url}: 404)`, {
-            code: "ERR_FILING_NOT_FOUND",
-            status,
-          });
-        }
         throw new FecError(`GET ${url}: ${status} ${response.statusText}`, { code: "ERR_HTTP", status });
       }
       bytes = new Uint8Array(await response.arrayBuffer());
