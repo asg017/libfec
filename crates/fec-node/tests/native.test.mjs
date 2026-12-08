@@ -59,7 +59,7 @@ test("batch size doesn't change the rows", () => {
   assert.deepEqual(a, b);
 });
 
-test("typed mode: one token per row, null for untyped rows", () => {
+test("typed mode: one token per row", () => {
   const rows = drain(native.NativeSource.openPath(PAC).reader(true));
   assert.equal(rows.length, 1387); // Python: every row of this file types
   assert.ok(rows.every((r) => r.item !== null));
@@ -68,12 +68,11 @@ test("typed mode: one token per row, null for untyped rows", () => {
   assert.equal(sa.contributor.name.last_name, "Aaronson");
   assert.equal(sa.contribution_amount, 104.17);
   assert.equal(sa.form_type, "SA11AI");
-  // 1913562 (F1A): 3 F1S rows, none with a typed struct (Python agrees):
-  // they are kept, with a null token each.
+  // 1913562 (F1A): 3 F1S rows, each a Form1Supplement.
   const f1 = drain(native.NativeSource.openPath(fixture("1913562.fec")).reader(true), 2);
   assert.deepEqual(
-    f1.map((r) => [r.fields[0], r.item]),
-    [["F1S", null], ["F1S", null], ["F1S", null]],
+    f1.map((r) => [r.fields[0], r.item?.type]),
+    [["F1S", "Form1Supplement"], ["F1S", "Form1Supplement"], ["F1S", "Form1Supplement"]],
   );
   assert.deepEqual(
     f1.map((r) => r.fields),
@@ -153,7 +152,10 @@ test("typeRecord: one row, the same value the typed batch has", () => {
   }
   const f1s = readFileSync(fixture("1913562.fec"), "latin1").split(/\r?\n/)[2].split("\x1c");
   assert.equal(f1s[0], "F1S");
-  assert.deepEqual(new TokenDecoder().decode(native.typeRecord(f1s, "8.4", null)), [null]);
+  const [sup] = new TokenDecoder().decode(native.typeRecord(f1s, "8.4", null));
+  assert.equal(sup.type, "Form1Supplement");
+  const f99 = ["F99", "C00900860"];
+  assert.deepEqual(new TokenDecoder().decode(native.typeRecord(f99, "8.4", null)), [null]);
   assert.deepEqual(new TokenDecoder().decode(native.typeRecord(["XX"], "8.4", null)), [null]);
   assert.deepEqual(new TokenDecoder().decode(native.typeRecord([], "8.4", null)), [null]);
 });
