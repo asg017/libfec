@@ -13,7 +13,7 @@
 //! - **typed** (`itemizations()`): every row goes through
 //!   `Itemization::from_record`, and the batch carries one token value per
 //!   row (`tokens.rs`): the itemization, or `null` for a row with no typed
-//!   struct (a summary record, a schedule not typed yet).
+//!   struct (a legacy record such as F8II, a schedule not typed yet).
 
 use std::fs::File;
 use std::io::{Cursor, Read};

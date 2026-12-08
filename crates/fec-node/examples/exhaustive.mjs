@@ -14,7 +14,7 @@ try {
       case "ScheduleC":
       case "ScheduleD":
       case "ScheduleE":
-      case "Unknown": // a record with no typed class (a summary record, …)
+      case "Unknown": // a record with no typed class (a legacy record such as F8II, …)
         counts[item.type] = (counts[item.type] ?? 0) + 1;
         break;
       default:

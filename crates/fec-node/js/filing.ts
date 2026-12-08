@@ -143,7 +143,7 @@ function closedError(): FecError {
  * for (const item of filing.itemizations()) {
  *   switch (item.type) {
  *     case "ScheduleA": console.log(item.contribution_amount); break;
- *     case "Unknown": break; // a record with no typed class, e.g. F3PS
+ *     case "Unknown": break; // a record with no typed class, e.g. F8II
  *   }
  * }
  * ```
@@ -339,7 +339,7 @@ export class Filing implements Disposable {
   /**
    * Every record after the cover, typed, in file order: an {@link Itemization}
    * (`ScheduleA`, …), or an {@link Unknown} for a record with no typed class
-   * (a summary record, a schedule not typed yet). Narrow with
+   * (a legacy record such as F8II, a schedule not typed yet). Narrow with
    * `switch (item.type)`. One-to-one with {@link itemizationRecords}.
    *
    * Each call is a new, independent pass from the top of the filing.
