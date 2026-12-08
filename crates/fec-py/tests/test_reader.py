@@ -857,8 +857,42 @@ class TestFromId:
 
         assert ei.value.code == 404
         assert self.EFILE in str(ei.value) and self.PAPER in str(ei.value)
-        assert isinstance(ei.value.__cause__, urllib.error.HTTPError)
+        assert ei.value.url == self.PAPER
         assert [url for url, _ in seen] == [self.EFILE, self.PAPER]
+
+    def test_both_404_reraises_the_paper_error_readable(self, monkeypatch):
+        bodies = {self.EFILE: io.BytesIO(b"dcdev says no"), self.PAPER: io.BytesIO(b"paper says no")}
+        raised = []
+
+        def urlopen(request, timeout):
+            url = request.full_url
+            err = urllib.error.HTTPError(url, 404, "Not Found", {}, bodies[url])  # type: ignore[arg-type]
+            raised.append(err)
+            raise err
+
+        monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+        with pytest.raises(urllib.error.HTTPError) as ei:
+            Filing.from_id(1958458)
+
+        assert ei.value is raised[1]
+        assert self.EFILE in ei.value.reason and self.PAPER in ei.value.reason
+        assert ei.value.read() == b"paper says no"
+        # The discarded dcdev 404 was released before the paper request.
+        assert bodies[self.EFILE].closed
+
+    def test_dcdev_404_body_is_released_before_fallback(self, monkeypatch, sample_fec_bytes):
+        body = io.BytesIO(b"not here")
+        closed_before_paper = []
+
+        def urlopen(request, timeout):
+            if request.full_url == self.EFILE:
+                raise urllib.error.HTTPError(self.EFILE, 404, "Not Found", {}, body)  # type: ignore[arg-type]
+            closed_before_paper.append(body.closed)
+            return io.BytesIO(sample_fec_bytes)
+
+        monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+        Filing.from_id(1958458)
+        assert closed_before_paper == [True]
 
     @pytest.mark.parametrize("status", [403, 500, 503])
     def test_non_404_does_not_fall_back(self, monkeypatch, sample_fec_bytes, status):

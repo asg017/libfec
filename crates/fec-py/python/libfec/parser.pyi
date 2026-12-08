@@ -211,9 +211,9 @@ class Filing:
 
         The download is spooled to an anonymous temporary file and memory-mapped,
         so it can be read in as many passes as a path.  HTTP and network errors
-        propagate as `urllib.error` exceptions (`HTTPError` 404, naming both
-        URLs, for an id found at neither location); a malformed id raises
-        `ValueError`.
+        propagate as `urllib.error` exceptions; for an id found at neither
+        location, the paper URL's `HTTPError` 404, its `msg` rewritten to name
+        both URLs.  A malformed id raises `ValueError`.
         """
 
     @property

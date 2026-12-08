@@ -374,9 +374,9 @@ impl Cache {
                     }
                     Err(e) => {
                         if let Some(pb) = pb {
-                            pb.println(format!("Error processing item: {}", e));
+                            pb.println(format!("Error processing item: {:#}", e));
                         }
-                        let _ = tx.send(Err(anyhow::anyhow!("Download failed: {}", e)));
+                        let _ = tx.send(Err(anyhow::anyhow!("Download failed: {:#}", e)));
                     }
                 }
             }));
@@ -390,7 +390,7 @@ impl Cache {
             match result {
                 Err(e) => {
                     if let Some(spinner) = spinner.as_ref() {
-                        spinner.println(format!("Error processing item: {}", e))
+                        spinner.println(format!("Error processing item: {:#}", e))
                     }
                 }
                 Ok(result) => {
@@ -417,9 +417,9 @@ impl Cache {
                     }
                     Err(e) => {
                         if let Some(pb) = pb {
-                            pb.println(format!("Error processing {:?}: {}", filing_id, e));
+                            pb.println(format!("Error processing {:?}: {:#}", filing_id, e));
                         }
-                        let _ = tx.send(Err(anyhow::anyhow!("Download failed: {}", e)));
+                        let _ = tx.send(Err(anyhow::anyhow!("Download failed: {:#}", e)));
                     }
                 },
             ));
@@ -433,7 +433,7 @@ impl Cache {
             match result {
                 Err(e) => {
                     if let Some(spinner) = spinner.as_ref() {
-                        spinner.println(format!("Error processing item: {}", e))
+                        spinner.println(format!("Error processing item: {:#}", e))
                     }
                 }
                 Ok(result) => {
@@ -466,6 +466,17 @@ impl Cache {
         filing_id: FecFilingId,
         pb: &Option<ProgressBar>,
     ) -> Result<CachedFiling> {
+        Self::cache_filing_from(crate::sourcer::DOCQUERY, cache_directory, filing_id, pb)
+    }
+
+    /// [`Cache::cache_filing_static`] against docquery at `base` (a local
+    /// server in tests).
+    fn cache_filing_from(
+        base: &str,
+        cache_directory: PathBuf,
+        filing_id: FecFilingId,
+        pb: &Option<ProgressBar>,
+    ) -> Result<CachedFiling> {
         let part_path = cache_directory
             .join(filing_id.to_bare())
             .with_extension("fec.part");
@@ -477,12 +488,11 @@ impl Cache {
         let mut f = File::create(&output_path).context("Failed to create output file")?;
 
         // The e-filing URL, or the paper-filing one if that's a 404.
-        let (_, mut response) = crate::sourcer::get_by_filing_id(
-            crate::sourcer::DOCQUERY,
-            &filing_id.to_bare(),
-            |url| ureq::get(url.as_str()).call(),
-        )
-        .with_context(|| format!("Failed to download filing {:?}", filing_id))?;
+        let (_, mut response) =
+            crate::sourcer::get_by_filing_id(base, &filing_id.to_bare(), |url| {
+                ureq::get(url.as_str()).call()
+            })
+            .with_context(|| format!("Failed to download filing {:?}", filing_id))?;
         let length: usize = response
             .headers()
             .get("Content-Length")
@@ -508,5 +518,34 @@ impl Cache {
             length,
             output_path,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sourcer::test_support::docquery_server;
+
+    #[test]
+    fn test_cache_paper_filing_after_dcdev_404() {
+        let body: &'static [u8] = include_bytes!("../../tests/fixtures/1913493.fec");
+        let (base, seen) = docquery_server(vec![("/paper/posted/1913493.fec", 200, body)]);
+        let dir = tempfile::tempdir().unwrap();
+        let id = FecFilingId::from_str("1913493").unwrap();
+
+        let cached =
+            Cache::cache_filing_from(&base, dir.path().to_path_buf(), id.clone(), &None).unwrap();
+
+        assert_eq!(cached.output_path, dir.path().join("1913493.fec"));
+        assert_eq!(cached.length, body.len());
+        assert_eq!(std::fs::read(&cached.output_path).unwrap(), body);
+        assert!(!dir.path().join("1913493.fec.part").exists());
+        assert_eq!(
+            *seen.lock().unwrap(),
+            [
+                "GET /dcdev/posted/1913493.fec",
+                "GET /paper/posted/1913493.fec"
+            ]
+        );
     }
 }

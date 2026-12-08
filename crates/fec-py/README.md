@@ -215,8 +215,9 @@ only if it answers 404 is the paper-filing URL (`/paper/posted/<id>.fec`) tried,
 The download is streamed into an anonymous temporary file, which is memory-mapped rather than read
 into Python, so even a multi-gigabyte filing costs little memory and can be read in as many passes
 as a path. The whole file is downloaded before parsing starts. HTTP and network errors propagate
-as `urllib.error` exceptions — an id at neither location is an `HTTPError` with `.code == 404`
-whose message names both URLs — and a malformed id raises `ValueError` without making a request.
+as `urllib.error` exceptions — an id at neither location is the paper URL's `HTTPError` (`.code
+== 404`), its message rewritten to name both URLs — and a malformed id raises `ValueError` without
+making a request.
 
 ### Typed covers
 

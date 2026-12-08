@@ -492,44 +492,29 @@ fn is_http_404(py: Python<'_>, err: &PyErr) -> PyResult<bool> {
 /// Open the response for filing `id`: the e-filing URL, then — on a 404 only —
 /// the paper-filing URL.  Each request gets the full `timeout` (urllib's
 /// timeout is per socket operation, not an overall budget).  When both 404,
-/// raises an `HTTPError` 404 naming both URLs, chained from the paper one.
+/// re-raises the paper URL's `HTTPError` (body still readable), its `msg`
+/// rewritten to name both URLs.
 fn open_filing_url<'py>(py: Python<'py>, id: &str, timeout: f64) -> PyResult<Bound<'py, PyAny>> {
     let efile = format!("https://docquery.fec.gov/dcdev/posted/{id}.fec");
-    let err = match urlopen(py, &efile, timeout) {
+    match urlopen(py, &efile, timeout) {
         Ok(response) => return Ok(response),
-        Err(err) if is_http_404(py, &err)? => err,
+        // Discarded: release its connection before the second request.
+        Err(err) if is_http_404(py, &err)? => {
+            let _ = err.value(py).call_method0("close");
+        }
         Err(err) => return Err(err),
-    };
-    close_http_error(py, &err);
+    }
 
     let paper = format!("https://docquery.fec.gov/paper/posted/{id}.fec");
-    let err = match urlopen(py, &paper, timeout) {
-        Ok(response) => return Ok(response),
-        Err(err) if is_http_404(py, &err)? => err,
-        Err(err) => return Err(err),
-    };
-    close_http_error(py, &err);
-
-    let value = err.value(py);
-    let headers = value
-        .getattr("hdrs")
-        .unwrap_or_else(|_| py.None().into_bound(py));
-    let msg = format!("Not Found: filing {id} is at neither {efile} nor {paper}");
-    let not_found = py.import("urllib.error")?.getattr("HTTPError")?.call1((
-        paper,
-        404,
-        msg,
-        headers,
-        py.None(),
-    ))?;
-    let not_found = PyErr::from_value(not_found);
-    not_found.set_cause(py, Some(err));
-    Err(not_found)
-}
-
-/// Best-effort close of a discarded `HTTPError`'s response body.
-fn close_http_error(py: Python<'_>, err: &PyErr) {
-    let _ = err.value(py).call_method0("close");
+    match urlopen(py, &paper, timeout) {
+        Ok(response) => Ok(response),
+        Err(err) if is_http_404(py, &err)? => {
+            let msg = format!("Not Found: filing {id} is at neither {efile} nor {paper}");
+            err.value(py).setattr("msg", msg)?;
+            Err(err)
+        }
+        Err(err) => Err(err),
+    }
 }
 
 #[pymethods]

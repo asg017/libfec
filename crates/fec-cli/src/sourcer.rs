@@ -100,47 +100,8 @@ fn resolve_from_response(
 }
 
 fn resolve_filing_from_url(url: &Url) -> Result<Filing<Box<dyn Read>>> {
-    let request = ureq::get(url.as_str());
-    let response = match request.call() {
-        Ok(resp) => resp,
-        Err(error) => {
-            // wrap 403 errors from docquery.fec.gov as a FecGov403Error, for clients to detect and warn
-
-            if matches!(error, ureq::Error::StatusCode(403))
-                && url
-                    .host()
-                    .is_some_and(|h| h.to_string() == "docquery.fec.gov")
-            {
-                let filing_id = Path::new(url.path())
-                    .file_stem()
-                    .map(|os_str| os_str.to_string_lossy().to_string())
-                    .unwrap_or_default();
-                return Err(Error::new(FecGov403Error {
-                    filing_id: FecFilingId::from_str(&filing_id).unwrap_or(FecFilingId(0)),
-                    url: url.as_str().to_string(),
-                }));
-            }
-            return Err(Error::msg(format!(
-                "Failed to fetch URL {}: HTTP status code {:?}",
-                url.as_str(),
-                error
-            )));
-        }
-    };
-    let filing_id = Path::new(url.path())
-        .file_stem()
-        .map(|os_str| os_str.to_string_lossy().to_string())
-        .ok_or_else(|| anyhow::anyhow!("Failed to extract filing ID from URL: {}", url.as_str()))?;
-    let source_length: usize = response
-        .headers()
-        .get("Content-Length")
-        .ok_or_else(|| anyhow::anyhow!("No Content-Length header found in response",))?
-        .to_str()
-        .map_err(|_| anyhow::anyhow!("Content-Length header is not valid UTF-8"))?
-        .parse()
-        .map_err(|_| anyhow::anyhow!("Content-Length header is not a valid number"))?;
-    let r = response.into_parts().1.into_reader();
-    Filing::from_reader(Box::new(r), filing_id, source_length)
+    let resolved = resolve_from_url(url)?;
+    Filing::from_reader(resolved.reader, resolved.filing_id, resolved.source_length)
 }
 
 fn resolve_from_file(f: File, path: PathBuf) -> Result<ResolvedFiling> {
@@ -942,7 +903,56 @@ impl FilingSourcer {
 }
 
 #[cfg(test)]
+pub(crate) mod test_support {
+    use std::io::Read;
+
+    /// A local docquery stand-in: answers each request path from `routes`
+    /// (status, body); anything else is a 404. Returns the base URL and the
+    /// `METHOD path` of every request it served.
+    pub(crate) fn docquery_server(
+        routes: Vec<(&'static str, u16, &'static [u8])>,
+    ) -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
+        use std::io::Write;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+        let log = seen.clone();
+        std::thread::spawn(move || {
+            for mut stream in listener.incoming().flatten() {
+                let mut head = Vec::new();
+                let mut buf = [0u8; 1024];
+                while !head.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match stream.read(&mut buf) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => head.extend_from_slice(&buf[..n]),
+                    }
+                }
+                let line = String::from_utf8_lossy(&head);
+                let mut parts = line.split_whitespace();
+                let (method, path) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
+                log.lock().unwrap().push(format!("{method} {path}"));
+                let (status, body) = routes
+                    .iter()
+                    .find(|(p, _, _)| *p == path)
+                    .map(|(_, s, b)| (*s, *b))
+                    .unwrap_or((404, b"not found"));
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                if method != "HEAD" {
+                    let _ = stream.write_all(body);
+                }
+            }
+        });
+        (base, seen)
+    }
+}
+
+#[cfg(test)]
 mod tests {
+    use super::test_support::docquery_server;
     use super::*;
     use insta::assert_debug_snapshot;
 
@@ -1092,49 +1102,6 @@ mod tests {
         assert_debug_snapshot!(Contest::from_arg("foobar").unwrap(), @"None");
     }
 
-    /// A local docquery stand-in: answers each request path from `routes`
-    /// (status, body); anything else is a 404. Returns the base URL and the
-    /// `METHOD path` of every request it served.
-    fn docquery_server(
-        routes: Vec<(&'static str, u16, &'static [u8])>,
-    ) -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
-        use std::io::Write;
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
-        let base = format!("http://{}", listener.local_addr().unwrap());
-        let seen = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
-        let log = seen.clone();
-        std::thread::spawn(move || {
-            for mut stream in listener.incoming().flatten() {
-                let mut head = Vec::new();
-                let mut buf = [0u8; 1024];
-                while !head.windows(4).any(|w| w == b"\r\n\r\n") {
-                    match stream.read(&mut buf) {
-                        Ok(0) | Err(_) => break,
-                        Ok(n) => head.extend_from_slice(&buf[..n]),
-                    }
-                }
-                let line = String::from_utf8_lossy(&head);
-                let mut parts = line.split_whitespace();
-                let (method, path) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
-                log.lock().unwrap().push(format!("{method} {path}"));
-                let (status, body) = routes
-                    .iter()
-                    .find(|(p, _, _)| *p == path)
-                    .map(|(_, s, b)| (*s, *b))
-                    .unwrap_or((404, b"not found"));
-                let _ = write!(
-                    stream,
-                    "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                    body.len()
-                );
-                if method != "HEAD" {
-                    let _ = stream.write_all(body);
-                }
-            }
-        });
-        (base, seen)
-    }
-
     const FILING: &[u8] = include_bytes!("../tests/fixtures/1913493.fec");
 
     fn get(url: &Url) -> std::result::Result<ureq::http::Response<ureq::Body>, ureq::Error> {
@@ -1244,19 +1211,40 @@ mod tests {
 
     #[test]
     fn test_by_id_network_error_does_not_fall_back() {
-        // Nothing listens on a port we bound and released.
-        let base = {
-            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-            format!("http://{}", listener.local_addr().unwrap())
-        };
         let mut calls = 0;
-        let err = get_by_filing_id(&base, "1913493", |url| {
+        let err = get_by_filing_id::<()>(DOCQUERY, "1913493", |_| {
             calls += 1;
-            get(url)
+            Err(ureq::Error::ConnectionFailed)
         })
         .unwrap_err();
         assert!(err.downcast_ref::<FilingNotFoundError>().is_none());
+        assert!(err.to_string().contains("connection failed"), "{err}");
         assert_eq!(calls, 1);
+    }
+
+    #[test]
+    fn test_fetch_error_403_from_docquery_is_fec_gov_403() {
+        for kind in ["dcdev", "paper"] {
+            let url = Url::parse(&format!(
+                "https://docquery.fec.gov/{kind}/posted/1958458.fec"
+            ))
+            .unwrap();
+            let err = fetch_error(&url, ureq::Error::StatusCode(403));
+            let e403 = err
+                .downcast_ref::<FecGov403Error>()
+                .expect("FecGov403Error");
+            assert_eq!(e403.filing_id.to_bare(), "1958458");
+            assert_eq!(e403.url, url.as_str());
+        }
+        // Not docquery, or not a 403: a plain error.
+        let other = Url::parse("https://example.com/1958458.fec").unwrap();
+        assert!(fetch_error(&other, ureq::Error::StatusCode(403))
+            .downcast_ref::<FecGov403Error>()
+            .is_none());
+        let url = Url::parse("https://docquery.fec.gov/dcdev/posted/1958458.fec").unwrap();
+        assert!(fetch_error(&url, ureq::Error::StatusCode(500))
+            .downcast_ref::<FecGov403Error>()
+            .is_none());
     }
 
     #[test]

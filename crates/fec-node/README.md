@@ -219,6 +219,8 @@ The whole file is read into memory, then opened as bytes. It takes the `dates` a
   `code: "ERR_FILING_NOT_FOUND"`, naming both URLs. Any other non-2xx response throws
   `FecError` with `code: "ERR_HTTP"` (there is no fallback after one). Both set `status`.
 - A network failure, an abort or the timeout throws whatever `fetch()` threw.
+- Through a proxy, the paper fallback only works if the proxy passes docquery's 404 status
+  through and allows `/paper/posted/` as well as `/dcdev/posted/`.
 - **In a browser, pass a `proxy`.** docquery sends no CORS headers, so the browser blocks the
   response. Without a proxy that fails with a `TypeError` with `code: "ERR_CORS"` that says
   so (the original error is its `cause`). Node, Deno and Bun don't need one.

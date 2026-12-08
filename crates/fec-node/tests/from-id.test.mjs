@@ -340,13 +340,35 @@ test("fromId: the download is read once, in as many passes as a path", async () 
 });
 
 test("fromId: the timeout is one budget across both requests", async () => {
+  // Each request takes 100 ms, under the 150 ms timeout, but the two together
+  // don't fit: a per-request timeout would succeed, one budget times out.
+  const slow = (respond) => (_url, init) =>
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => resolve(respond()), 100);
+      init.signal.addEventListener("abort", () => (clearTimeout(timer), reject(init.signal.reason)), { once: true });
+    });
   const calls = await withFetch(
-    (url, init) => (url === URL_1721696 ? new Promise((r) => setTimeout(() => r(status(404)()), 30)) : hang(url, init)),
+    (url, init) => (url === URL_1721696 ? slow(status(404))(url, init) : slow(ok)(url, init)),
     async () => {
-      const started = Date.now();
-      await assert.rejects(Filing.fromId(1721696, { timeout: 60 }), { name: "TimeoutError" });
-      assert.ok(Date.now() - started < 1_000);
+      await assert.rejects(Filing.fromId(1721696, { timeout: 150 }), { name: "TimeoutError" });
     },
   );
   assert.deepEqual(calls.map((c) => c.url), [URL_1721696, PAPER_1721696]);
+  // Both requests share one deadline signal.
+  assert.equal(calls[1].init.signal, calls[0].init.signal);
+});
+
+test("fromId: the dcdev 404's body is released before the fallback", async () => {
+  let cancelled = 0;
+  const notFound = () =>
+    new Response(new ReadableStream({ pull() {}, cancel() { cancelled++; } }), { status: 404 });
+  await withFetch((url) => (url === URL_1721696 ? notFound() : ok()), async () => {
+    (await Filing.fromId(1721696)).close();
+  });
+  assert.equal(cancelled, 1);
+  cancelled = 0;
+  await withFetch(notFound, async () => {
+    await assert.rejects(Filing.fromId(1721696), { code: "ERR_FILING_NOT_FOUND" });
+  });
+  assert.equal(cancelled, 2);
 });
