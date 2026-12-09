@@ -95,6 +95,17 @@ enum FieldFormat {
     Date,
 }
 
+impl FieldFormat {
+    /// The column type in a `CREATE TABLE` / `ADD COLUMN`.
+    fn sql_type(self) -> &'static str {
+        match self {
+            FieldFormat::Date => "date",
+            FieldFormat::Text => "text",
+            FieldFormat::Float => "float",
+        }
+    }
+}
+
 #[derive(Clone)]
 enum FieldValue {
     Text(String),
@@ -122,6 +133,28 @@ enum ItemizationKey {
     FormType(String),
 }
 
+/// The table (after `libfec_`) that `export` puts a non-schedule row in: its
+/// row type as filed, except where one record is filed under more than one
+/// row type, which share a table:
+///
+/// - `F3P31AL` (the form type the 5.0–8.4 format workbooks give F3P31 rows),
+///   or any other `F3P31…` → `F3P31`;
+/// - the Form 8 parts, renamed in 6.x: `F82` → `F8II`, `F83` → `F8III`.
+///
+/// F3Z/F3ZT and F3Z1/F3Z2 are different records and keep their own tables.
+/// [`ALL_TABLES`] (`schemaize`) must agree; a test checks it does.
+pub(crate) fn table_suffix_for(row_type: &str) -> Cow<'_, str> {
+    let upper = row_type.trim().to_ascii_uppercase();
+    if upper.starts_with("F3P31") {
+        return Cow::Borrowed("F3P31");
+    }
+    match upper.as_str() {
+        "F8II" | "F82" => Cow::Borrowed("F8II"),
+        "F8III" | "F83" => Cow::Borrowed("F8III"),
+        _ => Cow::Borrowed(row_type),
+    }
+}
+
 struct ItemizationValue<'a> {
     record_table: RecordTable,
     insert_statement: Statement<'a>,
@@ -138,6 +171,11 @@ struct RecordTable {
     /// Whether 8.5 rows may be inserted positionally: false when the table
     /// already existed with other columns (see [`RecordTable::create_or_adopt`]).
     positional_ok: bool,
+    /// Whether the columns are a legacy-only row type's layout for the
+    /// version being exported (no 8.5 or 8.4 layout): such a table gains the
+    /// columns of each other layout it receives, so no version's values are
+    /// dropped (see [`RecordTable::create_or_adopt`]).
+    widen: bool,
 }
 
 /// A legacy row layout's index of each table column, and its name splitting.
@@ -158,7 +196,11 @@ impl RecordTable {
                 )
             })?
             .to_owned();
-        Self::with_columns(column_names, suffix)
+        let mut table = Self::with_columns(column_names, suffix)?;
+        table.widen = [LATEST_FEC_VERSION, "8.4"]
+            .iter()
+            .all(|v| fec_parser::mappings::column_names_for_field(row_type, v).is_err());
+        Ok(table)
     }
 
     /// A table with the given columns (e.g. a schedule's 8.5 layout).
@@ -187,21 +229,47 @@ impl RecordTable {
             current_mapping,
             legacy_field_mapping: HashMap::new(),
             positional_ok: true,
+            widen: false,
         })
     }
 
     /// Create the table, or if it already exists (made earlier in this
     /// export, or by a previous one) with other columns, adopt those so rows
     /// are remapped by name into it. Different legacy versions of a
-    /// legacy-only row type (F3Z P1.0 vs P2.x) have different layouts.
+    /// legacy-only row type (F3Z P1.0 vs P2.x, F8II 5.x vs F82 6.x) have
+    /// different layouts: when this one is such a layout (`widen`), the
+    /// table first gains the columns it lacks, so whichever filing comes
+    /// first, the table ends up with every column of every layout it got
+    /// (empty in rows of other layouts, as a
+    /// layout's missing columns always are).
     fn create_or_adopt(&mut self, tx: &Transaction) -> anyhow::Result<()> {
         tx.execute(&self.create_sql(), [])?;
-        let existing: Vec<(String, String)> = tx
-            .prepare("SELECT name, type FROM pragma_table_info(?)")?
-            .query_map([format!("libfec_{}", self.suffix)], |r| {
-                Ok((r.get(0)?, r.get(1)?))
-            })?
-            .collect::<Result<_, _>>()?;
+        let table = format!("libfec_{}", self.suffix);
+        let table_info = |tx: &Transaction| -> anyhow::Result<Vec<(String, String)>> {
+            Ok(tx
+                .prepare("SELECT name, type FROM pragma_table_info(?)")?
+                .query_map([&table], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<Result<_, _>>()?)
+        };
+        let mut existing = table_info(tx)?;
+        if self.widen {
+            let mut added = false;
+            for (name, col_type) in self.column_names.iter().zip(&self.column_types) {
+                if !existing.iter().any(|(n, _)| n == name) {
+                    tx.execute(
+                        &format!(
+                            "ALTER TABLE [{table}] ADD COLUMN {name} {} DEFAULT ''",
+                            col_type.sql_type()
+                        ),
+                        [],
+                    )?;
+                    added = true;
+                }
+            }
+            if added {
+                existing = table_info(tx)?;
+            }
+        }
         let (names, types): (Vec<String>, Vec<String>) = existing.into_iter().skip(1).unzip();
         if names != self.column_names {
             self.column_types = types
@@ -254,11 +322,7 @@ impl RecordTable {
             sql += "  ";
             sql += name;
             sql += " ";
-            sql += match col_type {
-                FieldFormat::Date => "date",
-                FieldFormat::Text => "text",
-                FieldFormat::Float => "float",
-            };
+            sql += col_type.sql_type();
             if i < last_idx {
                 sql += ",";
             }
@@ -464,7 +528,7 @@ fn export_itemizations<R: Read>(
 
         let key = match form_type_schedule_type(&r.row_type) {
             Some(schedule_type) => ItemizationKey::Schedule(schedule_type),
-            None => ItemizationKey::FormType(r.row_type.clone()),
+            None => ItemizationKey::FormType(table_suffix_for(&r.row_type).into_owned()),
         };
 
         // We need to handle the or_insert_with error case, but HashMap::Entry doesn't
@@ -1417,7 +1481,8 @@ pub fn finalize_rss_sync(
 
 /// All known (row_type, table_suffix) pairs for creating the full schema.
 /// row_type is a representative form type string that matches the mapping regex.
-/// table_suffix is what appears after "libfec_" in the table name.
+/// table_suffix is what appears after "libfec_" in the table name: for a
+/// non-schedule row, [`table_suffix_for`] of the row type, as `export` names it.
 pub(crate) const ALL_TABLES: &[(&str, &str)] = &[
     // Schedules
     ("SA11", "schedule_a"),

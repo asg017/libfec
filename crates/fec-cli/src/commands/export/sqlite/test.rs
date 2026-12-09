@@ -306,6 +306,106 @@ mod tests {
         Ok(())
     }
 
+    /// F3P31 rows, filed as `F3P31AL` (FEC-1921983, 8.5), go in
+    /// `libfec_F3P31`, the table `schemaize` creates, not `libfec_F3P31AL`.
+    #[test]
+    fn test_f3p31_table() -> anyhow::Result<()> {
+        let db = export_fixtures(&["1921983"])?;
+        let counts = table_counts(&db)?;
+        assert!(
+            counts.contains(&("libfec_F3P31".to_owned(), 1)),
+            "{counts:?}"
+        );
+        assert!(!counts.iter().any(|(t, _)| t == "libfec_F3P31AL"));
+        // item_fair_market_value isn't a float column (not in FLOAT_COLUMNS).
+        let (form_type, value): (String, String) = db.query_row(
+            "select form_type, item_fair_market_value from libfec_F3P31",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        assert_eq!((form_type.as_str(), value.as_str()), ("F3P31AL", "578.99"));
+        let schema = schemaize_tables()?;
+        for (table, _) in counts {
+            assert!(schema.contains(&table), "schemaize lacks {table}");
+        }
+        Ok(())
+    }
+
+    /// The Form 8 parts, filed as F8II/F8III in 5.x and F82/F83 in 6.x,
+    /// share `libfec_F8II` / `libfec_F8III`. Neither version has an 8.x
+    /// layout, so the table gets the columns of both, whichever filing comes
+    /// first: 5.3's combined `creditor_name` and 6.1's split names.
+    #[test]
+    fn test_f8_parts_share_a_table() -> anyhow::Result<()> {
+        // 307083, 278491: 5.3, F8II + F8III; 317459: 6.1, two F82.
+        let tables = |db: &rusqlite::Connection| -> anyhow::Result<Vec<(String, i64)>> {
+            Ok(table_counts(db)?
+                .into_iter()
+                .filter(|(t, _)| t.starts_with("libfec_F8") && t != "libfec_F8")
+                .collect())
+        };
+        let columns = |db: &rusqlite::Connection| -> anyhow::Result<Vec<String>> {
+            let mut c: Vec<String> = db
+                .prepare("select name from pragma_table_info('libfec_F8II')")?
+                .query_map([], |r| r.get(0))?
+                .collect::<Result<_, _>>()?;
+            c.sort();
+            Ok(c)
+        };
+        let names = "select filing_id, creditor_name, creditor_last_name, creditor_first_name, \
+                     signer_name, signer_last_name, amount_owed_to from libfec_F8II \
+                     order by filing_id, rowid";
+
+        let old_first = export_fixtures(&["307083", "278491", "317459"])?;
+        let new_first = export_fixtures(&["317459", "307083", "278491"])?;
+        for db in [&old_first, &new_first] {
+            assert_eq!(
+                tables(db)?,
+                [
+                    ("libfec_F8II".to_owned(), 7),
+                    ("libfec_F8III".to_owned(), 2)
+                ]
+            );
+        }
+        assert_eq!(columns(&old_first)?, columns(&new_first)?);
+        assert_eq!(query(&old_first, names), query(&new_first, names));
+        insta::assert_snapshot!("F8II and F82", query(&old_first, names));
+        Ok(())
+    }
+
+    /// For every non-schedule row type, `schemaize`'s table is the one
+    /// `export` uses. (Cover entries with an amendment indicator, like
+    /// `F3N`, are another matter: export names cover tables without it.)
+    #[test]
+    fn test_all_tables_match_table_suffix_for() {
+        use super::super::{form_type_parse, table_suffix_for, ALL_TABLES};
+        for &(row_type, suffix) in ALL_TABLES {
+            if fec_parser::schedules::form_type_schedule_type(row_type).is_some()
+                || form_type_parse(row_type).1.is_some()
+            {
+                continue;
+            }
+            assert_eq!(table_suffix_for(row_type), suffix, "{row_type}");
+        }
+        for (row_type, suffix) in [
+            ("F3P31AL", "F3P31"),
+            ("f3p31al", "F3P31"),
+            ("F3P31", "F3P31"),
+            ("F82", "F8II"),
+            ("F8II", "F8II"),
+            ("F83", "F8III"),
+            ("F8III", "F8III"),
+            ("F3Z", "F3Z"),
+            ("F3ZT", "F3ZT"),
+            ("F3Z1", "F3Z1"),
+            ("F3Z2", "F3Z2"),
+            ("F3PS", "F3PS"),
+            ("F2S", "F2S"),
+        ] {
+            assert_eq!(table_suffix_for(row_type), suffix, "{row_type}");
+        }
+    }
+
     #[test]
     fn test_sqlite_docs_in_schema() {
         use super::super::{RecordTable, ALL_TABLES, LATEST_FEC_VERSION};

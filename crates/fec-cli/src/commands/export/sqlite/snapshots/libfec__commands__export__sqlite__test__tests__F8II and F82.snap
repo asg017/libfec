@@ -1,0 +1,62 @@
+---
+source: crates/fec-cli/src/commands/export/sqlite/test.rs
+expression: "query(&old_first, names)"
+snapshot_kind: text
+---
+filing_id | creditor_name | creditor_last_name | creditor_first_name | signer_name | signer_last_name | amount_owed_to
+==== Row 0 ====
+[filing_id]:278491
+[creditor_name]:Joel McGregor
+[creditor_last_name]:
+[creditor_first_name]:
+[signer_name]:Joel McGregor
+[signer_last_name]:
+[amount_owed_to]:2100
+==== Row 1 ====
+[filing_id]:278491
+[creditor_name]:Connie McGregor
+[creditor_last_name]:
+[creditor_first_name]:
+[signer_name]:Connie McGregor
+[signer_last_name]:
+[amount_owed_to]:2100
+==== Row 2 ====
+[filing_id]:278491
+[creditor_name]:Larry Minamyer
+[creditor_last_name]:
+[creditor_first_name]:
+[signer_name]:Larry Minamyer
+[signer_last_name]:
+[amount_owed_to]:2100
+==== Row 3 ====
+[filing_id]:278491
+[creditor_name]:Donna Schumann
+[creditor_last_name]:
+[creditor_first_name]:
+[signer_name]:Donna Schumann
+[signer_last_name]:
+[amount_owed_to]:1100
+==== Row 4 ====
+[filing_id]:307083
+[creditor_name]:Rick Trent
+[creditor_last_name]:
+[creditor_first_name]:
+[signer_name]:Rick Trent
+[signer_last_name]:
+[amount_owed_to]:40866
+==== Row 5 ====
+[filing_id]:317459
+[creditor_name]:
+[creditor_last_name]:Reichgott Junge
+[creditor_first_name]:Ember
+[signer_name]:
+[signer_last_name]:Reichgott Junge
+[amount_owed_to]:7125
+==== Row 6 ====
+[filing_id]:317459
+[creditor_name]:
+[creditor_last_name]:Reichgott Junge
+[creditor_first_name]:Ember
+[signer_name]:
+[signer_last_name]:Reichgott Junge
+[amount_owed_to]:1200
