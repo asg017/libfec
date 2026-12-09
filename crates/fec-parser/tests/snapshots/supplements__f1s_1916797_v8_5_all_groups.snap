@@ -1,0 +1,185 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "supplements(\"F1S_1916797_v8.5_all-groups.fec\")"
+snapshot_kind: text
+---
+{
+  "rows": [
+    "F1A",
+    "F1S x4",
+    "TEXT"
+  ],
+  "supplements": [
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00911677",
+      "joint_fundraising_participant": {
+        "committee_name": "BETTER THE WORLD",
+        "committee_id": "C00911677",
+        "committee_type": "P"
+      },
+      "affiliated": {
+        "committee_id": "C00911677",
+        "committee_name": "BETTER THE WORLD",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "180 LOG RD",
+          "street_2": null,
+          "city": "SMITHFEILD",
+          "state": "RI",
+          "zip_code": "02917"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": {
+        "name": {
+          "first_name": "eric",
+          "last_name": "wassamer",
+          "middle_name": "john",
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "lanchatte rd",
+          "street_2": null,
+          "city": "coventry",
+          "state": "RI",
+          "zip_code": "02816"
+        },
+        "title": "climber",
+        "telephone": null
+      },
+      "bank": {
+        "name": "shawmet",
+        "address": {
+          "street_1": "350 trolleyline blvd",
+          "street_2": null,
+          "city": "mashantucket",
+          "state": "CT",
+          "zip_code": "06338"
+        }
+      },
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00911677",
+      "joint_fundraising_participant": {
+        "committee_name": "DEFEAT CHINA PAC",
+        "committee_id": "C00911008",
+        "committee_type": "P"
+      },
+      "affiliated": {
+        "committee_id": "C00911677",
+        "committee_name": "BETTER THE WORLD",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "180 LOG RD",
+          "street_2": null,
+          "city": "SMITHFEILD",
+          "state": "RI",
+          "zip_code": "02917"
+        },
+        "relationship_code": "JFR"
+      },
+      "affiliated_organization_type": null,
+      "agent": {
+        "name": {
+          "first_name": "Denise",
+          "last_name": "Kolaposki",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "714 polaski street",
+          "street_2": null,
+          "city": "coventry",
+          "state": "RI",
+          "zip_code": "02816"
+        },
+        "title": "attorney general",
+        "telephone": null
+      },
+      "bank": null,
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00911677",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": null,
+        "committee_name": "bettertheworld",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "2541 BOSTON RD",
+          "street_2": null,
+          "city": "BRONX",
+          "state": "IN",
+          "zip_code": "10467"
+        },
+        "relationship_code": "AFF"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00911677",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": "c00911677",
+        "committee_name": "Custome Tile",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "180 log rd",
+          "street_2": null,
+          "city": "smithfeild",
+          "state": "RI",
+          "zip_code": "02917"
+        },
+        "relationship_code": "AFF"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    }
+  ]
+}

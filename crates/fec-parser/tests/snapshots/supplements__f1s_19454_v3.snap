@@ -1,0 +1,43 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "supplements(\"F1S_19454_v3.fec\")"
+snapshot_kind: text
+---
+{
+  "rows": [
+    "F1A",
+    "F1S"
+  ],
+  "supplements": [
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00022996",
+      "joint_fundraising_participant": null,
+      "affiliated": {
+        "committee_id": null,
+        "committee_name": "PepsiCo Concerned Citizens Fund",
+        "candidate_id": null,
+        "name": {
+          "first_name": "",
+          "last_name": "",
+          "middle_name": null,
+          "prefix": null,
+          "suffix": null
+        },
+        "address": {
+          "street_1": "700 Anderson Hill Road",
+          "street_2": null,
+          "city": "Purchase",
+          "state": "NY",
+          "zip_code": "10577"
+        },
+        "relationship_code": "Connected Organizations"
+      },
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    }
+  ]
+}

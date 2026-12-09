@@ -1,0 +1,58 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "supplements(\"F1S_1541084_v8.3.fec\")"
+snapshot_kind: text
+---
+{
+  "rows": [
+    "F1N",
+    "F1S x3"
+  ],
+  "supplements": [
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00791012",
+      "joint_fundraising_participant": {
+        "committee_name": "JAKE ELLZEY FOR CONGRESS",
+        "committee_id": "C00770438",
+        "committee_type": null
+      },
+      "affiliated": null,
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00791012",
+      "joint_fundraising_participant": {
+        "committee_name": "31 DAYS PAC",
+        "committee_id": "C00786368",
+        "committee_type": null
+      },
+      "affiliated": null,
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    },
+    {
+      "family": "F1S",
+      "form_type": "F1S",
+      "filer_committee_id": "C00791012",
+      "joint_fundraising_participant": {
+        "committee_name": "NRCC",
+        "committee_id": "C00075820",
+        "committee_type": null
+      },
+      "affiliated": null,
+      "affiliated_organization_type": null,
+      "agent": null,
+      "bank": null,
+      "image_number": null
+    }
+  ]
+}

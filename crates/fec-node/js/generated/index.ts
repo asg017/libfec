@@ -12,25 +12,34 @@ export type { Form1Affiliated } from "./Form1Affiliated.js";
 export type { Form1Bank } from "./Form1Bank.js";
 export type { Form1Candidate } from "./Form1Candidate.js";
 export type { Form1Contact } from "./Form1Contact.js";
+export type { Form1JointFundraisingParticipant } from "./Form1JointFundraisingParticipant.js";
 export type { Form1M } from "./Form1M.js";
 export type { Form1MAffiliation } from "./Form1MAffiliation.js";
 export type { Form1MCandidate } from "./Form1MCandidate.js";
 export type { Form1MQualification } from "./Form1MQualification.js";
 export type { Form1PacFlags } from "./Form1PacFlags.js";
+export type { Form1Supplement } from "./Form1Supplement.js";
 export type { Form2 } from "./Form2.js";
 export type { Form24 } from "./Form24.js";
 export type { Form2Committee } from "./Form2Committee.js";
 export type { Form2PersonalFundsDeclaration } from "./Form2PersonalFundsDeclaration.js";
+export type { Form2Supplement } from "./Form2Supplement.js";
 export type { Form3 } from "./Form3.js";
 export type { Form3CashSummary } from "./Form3CashSummary.js";
+export type { Form3Consolidation } from "./Form3Consolidation.js";
 export type { Form3DetailedSummary } from "./Form3DetailedSummary.js";
 export type { Form3DetailedSummaryDisbursements } from "./Form3DetailedSummaryDisbursements.js";
 export type { Form3DetailedSummaryReceipts } from "./Form3DetailedSummaryReceipts.js";
+export type { Form3ElectionSummary } from "./Form3ElectionSummary.js";
 export type { Form3L } from "./Form3L.js";
 export type { Form3P } from "./Form3P.js";
+export type { Form3PConsolidation } from "./Form3PConsolidation.js";
 export type { Form3PDetailedSummary } from "./Form3PDetailedSummary.js";
 export type { Form3PDetailedSummaryDisbursements } from "./Form3PDetailedSummaryDisbursements.js";
 export type { Form3PDetailedSummaryReceipts } from "./Form3PDetailedSummaryReceipts.js";
+export type { Form3PElectionSummary } from "./Form3PElectionSummary.js";
+export type { Form3PElectionSummaryStateAllocation } from "./Form3PElectionSummaryStateAllocation.js";
+export type { Form3PItemToLiquidate } from "./Form3PItemToLiquidate.js";
 export type { Form3PStateAllocation } from "./Form3PStateAllocation.js";
 export type { Form3PStateAllocations } from "./Form3PStateAllocations.js";
 export type { Form3PSummary } from "./Form3PSummary.js";
@@ -91,7 +100,7 @@ export { electionCodeLabel, officeLabel, partyLabel, entityTypeLabel, supportOpp
  *
  * @category Itemizations
  */
-export const ITEMIZATION_TYPES = ["ScheduleA","ScheduleB","ScheduleD","ScheduleF","ScheduleH1","ScheduleH2","ScheduleH3","ScheduleH4","ScheduleH5","ScheduleH6","Form5Contribution","Form5Expenditure","Form6Contribution","Form7Communication","Form9ControllingPerson","Form9Donation","Form9Disbursement","Form9Candidate","Form13Donation","Form13Refund","ScheduleL","TextRecord","ScheduleA3L","ScheduleE","ScheduleC","ScheduleC1","ScheduleC2"] as const;
+export const ITEMIZATION_TYPES = ["ScheduleA","ScheduleB","ScheduleD","ScheduleF","ScheduleH1","ScheduleH2","ScheduleH3","ScheduleH4","ScheduleH5","ScheduleH6","Form5Contribution","Form5Expenditure","Form6Contribution","Form7Communication","Form9ControllingPerson","Form9Donation","Form9Disbursement","Form9Candidate","Form13Donation","Form13Refund","ScheduleL","TextRecord","ScheduleA3L","ScheduleE","ScheduleC","ScheduleC1","ScheduleC2","Form1Supplement","Form2Supplement","Form3ElectionSummary","Form3Consolidation","Form3PElectionSummary","Form3PConsolidation","Form3PItemToLiquidate"] as const;
 
 /**
  * Every {@link Cover} `type`, in Rust's declaration order.

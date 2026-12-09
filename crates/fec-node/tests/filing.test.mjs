@@ -267,29 +267,32 @@ test("a cover with no typed struct is an Unknown", () => {
   assert.deepEqual([...g.itemizations()], []);
 });
 
-test("Unknown for summary records: F1S, F3PS", () => {
+test("supplements type; a mapped row with no struct is Unknown", () => {
+  // 1913562 (F1A): its F1S rows (affiliated committees) type.
   const f1 = new Filing(fixture("1913562.fec"));
-  const items = [...f1.itemizations()];
-  const recs = [...f1.itemizationRecords()];
-  const f1s = items.filter((x) => x.type === "Unknown");
-  assert.ok(f1s.length > 0);
-  for (const u of f1s) {
-    assert.equal(u.formType, "F1S");
-    assert.equal(u.record.rowType, "F1S");
-    assert.equal(recs[items.indexOf(u)].line, u.record.line);
+  const f1s = [...f1.itemizations()];
+  assert.equal(f1s.length, 3);
+  for (const x of f1s) {
+    assert.equal(x.type, "Form1Supplement");
+    assert.equal(x.form_type, "F1S");
   }
+  assert.equal(f1s[0].affiliated.committee_id, "C00873331");
+  // edge.fec: F99 after the cover is Unknown; the F3PS supplement types.
   const edge = new Filing(EDGE);
   const it = edge.itemizations();
+  const unknown = [];
   const f3ps = [];
   try {
-    for (const x of it) if (x.type === "Unknown" && x.formType === "F3PS") f3ps.push(x);
+    for (const x of it) {
+      if (x.type === "Unknown") unknown.push(x);
+      if (x.type === "Form3PElectionSummary") f3ps.push(x);
+    }
   } catch (e) {
     assert.ok(e instanceof MissingMappingError);
   }
+  assert.deepEqual(unknown.map((u) => [u.formType, u.record.line]), [["F99", 15]]);
   assert.equal(f3ps.length, 1);
-  assert.equal(f3ps[0].record.rowType, "F3PS");
-  assert.equal(f3ps[0].record.line, 16);
-  assert.equal(f3ps[0].record.values.a_i_individuals_itemized, 7);
+  assert.equal(f3ps[0].line17a_i_contributions_from_individuals_itemized, 7);
 });
 
 test("one-to-one: itemizations() and itemizationRecords() zip on line", () => {

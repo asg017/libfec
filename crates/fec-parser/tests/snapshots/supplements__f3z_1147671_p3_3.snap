@@ -1,0 +1,56 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "supplements(\"F3Z_1147671_P3.3.fec\")"
+snapshot_kind: text
+---
+{
+  "rows": [
+    "F3N",
+    "SA11AI",
+    "SB17",
+    "F3Z"
+  ],
+  "supplements": [
+    {
+      "family": "F3Z",
+      "form_type": "F3Z",
+      "filer_committee_id": "C00618421",
+      "principal_committee_name": "DEMOCRATS FOR TRUMP",
+      "coverage_from_date": "2016-07-18",
+      "coverage_through_date": "2016-11-18",
+      "authorized_committee_id": null,
+      "authorized_committee_name": "COMMITTEE NAME",
+      "is_total": false,
+      "line6c_net_contributions": 0.0,
+      "line7c_net_operating_expenditures": 0.0,
+      "line9_debts_owed_to_committee": 0.0,
+      "line10_debts_owed_by_committee": 0.0,
+      "line11a_contributions_from_individuals": 0.0,
+      "line11b_political_party_committees": 0.0,
+      "line11c_other_political_committees": 0.0,
+      "line11d_the_candidate": 0.0,
+      "line11e_total_contributions": 0.0,
+      "line12_transfers_from_authorized": 0.0,
+      "line13a_loans_from_candidate": 0.0,
+      "line13b_other_loans": 0.0,
+      "line13c_total_loans": 0.0,
+      "line14_offset_to_operating_expenditures": 0.0,
+      "line15_other_receipts": 0.0,
+      "line16_total_receipts": 0.0,
+      "line17_operating_expenditures": 0.0,
+      "line18_transfers_to_authorized": 0.0,
+      "line19a_candidate_loan_repayments": 0.0,
+      "line19b_other_loan_repayments": 0.0,
+      "line19c_total_loan_repayments": 0.0,
+      "line20a_refunds_to_individuals": 0.0,
+      "line20b_refunds_to_party_committees": 0.0,
+      "line20c_refunds_to_other_committees": 0.0,
+      "line20d_total_refunds": 0.0,
+      "line21_other_disbursements": 0.0,
+      "line22_total_disbursements": 0.0,
+      "line23_cash_on_hand_beginning": 0.0,
+      "line27_cash_on_hand_close": 0.0,
+      "image_number": "201702020300138046"
+    }
+  ]
+}

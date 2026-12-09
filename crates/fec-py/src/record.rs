@@ -346,7 +346,8 @@ impl Record {
 }
 
 /// A record with no typed class: a cover `libfec.covers` has no struct for, a
-/// summary record (`F3PS`, …), or an itemization schedule not typed yet.
+/// cover-form row out of place, or a legacy record not typed yet (`SI`,
+/// `F8II`, `F105`, …).
 ///
 /// Stands in for the typed object in `Filing.cover` and
 /// `Filing.itemizations`, so neither ever yields `None`.
@@ -363,7 +364,7 @@ impl Unknown {
 
 #[pymethods]
 impl Unknown {
-    /// The row type as filed, e.g. `F3PS`; the same name the typed classes use.
+    /// The row type as filed, e.g. `F8II`; the same name the typed classes use.
     #[getter]
     fn form_type(&self) -> &str {
         self.record.get().row_type()

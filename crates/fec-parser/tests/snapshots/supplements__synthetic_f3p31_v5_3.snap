@@ -1,0 +1,60 @@
+---
+source: crates/fec-parser/tests/supplements.rs
+expression: "synthetic(&row, \"5.3\")"
+snapshot_kind: text
+---
+{
+  "family": "F3P31",
+  "form_type": "F3P31",
+  "filer_committee_id": "C00123456",
+  "transaction_id": "AL001",
+  "contributor": {
+    "entity_type": "IND",
+    "organization_name": null,
+    "name": {
+      "first_name": "Jane",
+      "last_name": "Smith",
+      "middle_name": null,
+      "prefix": null,
+      "suffix": "Ms."
+    },
+    "address": {
+      "street_1": "1 Main St",
+      "street_2": null,
+      "city": "Springfield",
+      "state": "IL",
+      "zip_code": "62701"
+    }
+  },
+  "election_code": "P2008",
+  "item_description": "Painting",
+  "item_acquired_date": "2008-01-15",
+  "item_fair_market_value": 1500.0,
+  "contributor_employer": "Acme",
+  "contributor_occupation": "Painter",
+  "memo": false,
+  "memo_text": null,
+  "transaction_code": null,
+  "contributor_committee_fec_id": null,
+  "candidate": {
+    "fec_id": null,
+    "name": {
+      "first_name": "",
+      "last_name": "",
+      "middle_name": null,
+      "prefix": null,
+      "suffix": null
+    },
+    "office": null,
+    "state": null,
+    "district": null
+  },
+  "conduit_name": null,
+  "conduit_address": {
+    "street_1": null,
+    "street_2": null,
+    "city": null,
+    "state": null,
+    "zip_code": null
+  }
+}

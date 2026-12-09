@@ -109,7 +109,7 @@ streamed, a batch at a time, by one of two views of the same records:
 | Cover | `filing.cover`: `Form3X`, `Form1`, … | `filing.coverRecord`: a `Record` |
 | Everything after it | `filing.itemizations()`: `ScheduleA`, `ScheduleB`, … | `filing.itemizationRecords()`: `Record`s |
 
-Anything without a typed class (a summary record such as `F3PS`, a cover form with no
+Anything without a typed class (a legacy record such as `F8II`, a cover form with no
 struct) comes back as an [`Unknown`](#unknown) rather than `null`, so the typed views are
 total and line up one-to-one with the raw ones.
 
@@ -275,7 +275,9 @@ Every `Itemization` `type` (also exported as `ITEMIZATION_TYPES`):
 `ScheduleH4`, `ScheduleH5`, `ScheduleH6`, `Form5Contribution`, `Form5Expenditure`,
 `Form6Contribution`, `Form7Communication`, `Form9ControllingPerson`, `Form9Donation`,
 `Form9Disbursement`, `Form9Candidate`, `Form13Donation`, `Form13Refund`, `ScheduleL`,
-`TextRecord`, `ScheduleA3L`, `ScheduleE`, `ScheduleC`, `ScheduleC1`, `ScheduleC2`.
+`TextRecord`, `ScheduleA3L`, `ScheduleE`, `ScheduleC`, `ScheduleC1`, `ScheduleC2`,
+`Form1Supplement`, `Form2Supplement`, `Form3ElectionSummary`, `Form3Consolidation`,
+`Form3PElectionSummary`, `Form3PConsolidation`, `Form3PItemToLiquidate`.
 
 There is one struct per schedule across every FEC version. Field names are the v8.x meanings
 (`transaction_id` everywhere), keys are snake_case, and people, organizations, addresses and
@@ -312,7 +314,7 @@ What the typed views yield for a record with no typed class:
 
 ```js
 u.type       // "Unknown": the discriminant, so `switch (item.type)` narrows it
-u.formType   // "F1S": the row type as filed
+u.formType   // "F8II": the row type as filed
 u.record     // the underlying Record
 u.toJSON()   // { type: "Unknown", formType, values }: its values by column name
 ```

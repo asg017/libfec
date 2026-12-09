@@ -97,11 +97,11 @@ test("Record.itemization: lazy, new each time, equal to itemizations() at the sa
   assert.equal(sa.form_type, "SA11AI");
 });
 
-test("Record.itemization: null for a summary record and a schedule with no type", () => {
+test("Record.itemization: supplements type; null for a schedule with no type", () => {
   // 1913562 (F1A) has F1S rows; 3.00_13801 has SI rows.
   const f1s = records(fixture("1913562.fec")).filter((r) => r.rowType === "F1S");
   assert.ok(f1s.length > 0);
-  for (const r of f1s) assert.equal(r.itemization, null);
+  for (const r of f1s) assert.equal(r.itemization.type, "Form1Supplement");
   const si = records(fixture("3.00_13801.fec", LEGACY_FIXTURES)).filter((r) => r.rowType === "SI");
   assert.equal(si.length, 2);
   for (const r of si) assert.equal(r.itemization, null);

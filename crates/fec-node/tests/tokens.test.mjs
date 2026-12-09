@@ -24,6 +24,9 @@ const FAMILY_TYPE = {
   F92: "Form9Donation", F93: "Form9Disbursement", F94: "Form9Candidate",
   F132: "Form13Donation", F133: "Form13Refund", SL: "ScheduleL", TEXT: "TextRecord",
   SA3L: "ScheduleA3L", SE: "ScheduleE", SC: "ScheduleC", SC1: "ScheduleC1", SC2: "ScheduleC2",
+  F1S: "Form1Supplement", F2S: "Form2Supplement", F3S: "Form3ElectionSummary",
+  F3Z: "Form3Consolidation", F3PS: "Form3PElectionSummary", F3PZ: "Form3PConsolidation",
+  F3P31: "Form3PItemToLiquidate",
 };
 
 /** serde_json's itemization, with the documented JS reshape applied. */

@@ -11,8 +11,8 @@ export interface UnknownJSON {
 }
 
 /**
- * A record with no typed class: a cover with no struct, a summary record
- * (`F3PS`, …), or an itemization schedule not typed yet. Mirrors Python's
+ * A record with no typed class: a cover with no struct, a legacy record
+ * (`F8II`, …), or an itemization schedule not typed yet. Mirrors Python's
  * `libfec.Unknown`.
  *
  * It stands in for the typed object in {@link Filing.cover} and
@@ -31,7 +31,7 @@ export interface UnknownJSON {
 export class Unknown {
   /** The discriminant: always `"Unknown"`. */
   readonly type = "Unknown" as const;
-  /** The row type as filed, e.g. `"F3PS"` ({@link Record.rowType}). */
+  /** The row type as filed, e.g. `"F8II"` ({@link Record.rowType}). */
   readonly formType: string;
   /** The underlying raw record. */
   readonly record: Record;
