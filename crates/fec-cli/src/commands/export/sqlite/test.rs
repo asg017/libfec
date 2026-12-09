@@ -239,6 +239,73 @@ mod tests {
         Ok(())
     }
 
+    /// Export the `tests/fixtures/{id}.fec` filings, in order, into a fresh
+    /// in-memory database.
+    fn export_fixtures(ids: &[&str]) -> anyhow::Result<rusqlite::Connection> {
+        let fixtures = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+        let mut db = rusqlite::Connection::open_in_memory()?;
+        let mut tx = db.transaction()?;
+        init(&mut tx)?;
+        for id in ids {
+            let bytes = std::fs::read(fixtures.join(format!("{id}.fec")))?;
+            let filing = Filing::from_reader(bytes.as_slice(), id.to_string(), bytes.len())?;
+            insert_filing_metadata(&mut tx, &filing)?;
+            export_itemizations(&mut tx, filing, None, None)?;
+        }
+        tx.commit()?;
+        Ok(db)
+    }
+
+    /// `(table, rows)` for every table in `db`, by name.
+    fn table_counts(db: &rusqlite::Connection) -> anyhow::Result<Vec<(String, i64)>> {
+        let tables: Vec<String> = db
+            .prepare("select name from sqlite_master where type = 'table' order by name")?
+            .query_map([], |r| r.get(0))?
+            .collect::<Result<_, _>>()?;
+        tables
+            .into_iter()
+            .map(|t| {
+                let n = db.query_row(&format!("select count(*) from [{t}]"), [], |r| r.get(0))?;
+                Ok((t, n))
+            })
+            .collect()
+    }
+
+    /// The tables `schemaize` creates.
+    fn schemaize_tables() -> anyhow::Result<Vec<String>> {
+        let mut db = rusqlite::Connection::open_in_memory()?;
+        let tx = db.transaction()?;
+        super::super::create_schema(&tx)?;
+        tx.commit()?;
+        Ok(table_counts(&db)?.into_iter().map(|(t, _)| t).collect())
+    }
+
+    /// F2S rows (FEC-1921931, 8.5) go in `libfec_F2S`, which `schemaize`
+    /// also creates, and every table this export makes is in the schema.
+    #[test]
+    fn test_f2s_table() -> anyhow::Result<()> {
+        let db = export_fixtures(&["1921931"])?;
+        let counts = table_counts(&db)?;
+        assert_eq!(
+            counts,
+            [
+                ("libfec_F2".to_owned(), 1),
+                ("libfec_F2S".to_owned(), 1),
+                ("libfec_filings".to_owned(), 1),
+            ]
+        );
+        let candidate: String =
+            db.query_row("select candidate_id_number from libfec_F2S", [], |r| {
+                r.get(0)
+            })?;
+        assert!(!candidate.is_empty());
+        let schema = schemaize_tables()?;
+        for (table, _) in counts {
+            assert!(schema.contains(&table), "schemaize lacks {table}");
+        }
+        Ok(())
+    }
+
     #[test]
     fn test_sqlite_docs_in_schema() {
         use super::super::{RecordTable, ALL_TABLES, LATEST_FEC_VERSION};

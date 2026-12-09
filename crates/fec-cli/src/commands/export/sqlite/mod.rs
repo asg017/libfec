@@ -1433,6 +1433,7 @@ pub(crate) const ALL_TABLES: &[(&str, &str)] = &[
     ("F1M", "F1M"),
     ("F1S", "F1S"),
     ("F2", "F2"),
+    ("F2S", "F2S"),
     ("F24", "F24"),
     ("F3N", "F3N"),
     ("F3LN", "F3LN"),
@@ -1482,13 +1483,10 @@ pub(crate) const ALL_TABLES: &[(&str, &str)] = &[
     ("TEXT", "TEXT"),
 ];
 
-pub fn cmd_schemaize(path: PathBuf) -> anyhow::Result<()> {
-    let mut db = crate::cache::open_connection(&path)
-        .context(format!("Could not open or create database at {:?}", path))?;
-    let tx = db
-        .transaction()
-        .context("Error starting SQLite transaction")?;
-
+/// Create `libfec_filings` and every table in [`ALL_TABLES`] that has an
+/// 8.5 (or 8.4) layout; returns how many record tables were created.
+/// Legacy-only row types (F8II, F10, ...) have none and are skipped.
+fn create_schema(tx: &Transaction) -> anyhow::Result<usize> {
     tx.execute(CREATE_FILINGS_SQL, [])
         .context("Error creating libfec_filings table")?;
 
@@ -1504,7 +1502,17 @@ pub fn cmd_schemaize(path: PathBuf) -> anyhow::Result<()> {
             }
         }
     }
+    Ok(created)
+}
 
+pub fn cmd_schemaize(path: PathBuf) -> anyhow::Result<()> {
+    let mut db = crate::cache::open_connection(&path)
+        .context(format!("Could not open or create database at {:?}", path))?;
+    let tx = db
+        .transaction()
+        .context("Error starting SQLite transaction")?;
+
+    let created = create_schema(&tx)?;
     tx.commit().context("Error committing transaction")?;
     eprintln!("Created {created} tables in {}", path.to_string_lossy());
     Ok(())

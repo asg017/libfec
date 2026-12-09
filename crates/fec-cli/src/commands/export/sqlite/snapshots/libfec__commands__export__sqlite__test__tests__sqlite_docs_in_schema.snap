@@ -622,6 +622,19 @@ CREATE TABLE [libfec_F2](
   date_signed date
 )
 
+CREATE TABLE [libfec_F2S](
+  filing_id text references libfec_filings(filing_id),
+  form_type text,
+  candidate_id_number text,
+  authorized_committee_id_number text,
+  authorized_committee_name text,
+  authorized_committee_street_1 text,
+  authorized_committee_street_2 text,
+  authorized_committee_city text,
+  authorized_committee_state text,
+  authorized_committee_zip_code text
+)
+
 CREATE TABLE [libfec_F24](
   filing_id text references libfec_filings(filing_id),
   form_type text,
