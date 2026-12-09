@@ -143,7 +143,8 @@ const filing = await Filing.fromId(feed.items[0].filingId, { proxy: PROXY });
 browser blocks the request, and both throw a `TypeError` with `code: "ERR_CORS"` that names
 CORS as the likely cause (the original error is its `cause`). Through a proxy, a missing
 filing is `FecError` `ERR_FILING_NOT_FOUND` and any other non-2xx status `ERR_HTTP`, as in
-Node. `scripts/serve.mjs` has a small
+Node. For the fallback to paper filings to work, the proxy must pass docquery's 404 status
+through and allow `/paper/posted/` as well as `/dcdev/posted/`. `scripts/serve.mjs` has a small
 FEC-only proxy for development (`/proxy?url=`). It only answers on localhost, only for
 `efilingapps.fec.gov` and `docquery.fec.gov`, and re-checks every redirect.
 

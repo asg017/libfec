@@ -69,3 +69,16 @@ test("fromId: 404 is ERR_FILING_NOT_FOUND", async () => {
     await assert.rejects(wasm.Filing.fromId(1), (e) => e instanceof wasm.FecError && e.code === "ERR_FILING_NOT_FOUND" && e.status === 404);
   });
 });
+
+test("fromId: in a browser, a dcdev 404 falls back to the paper URL through the proxy", { skip: "Deno" in globalThis ? "Deno has no CORS" : false }, async () => {
+  const PAPER = "https://docquery.fec.gov/paper/posted/1721696.fec";
+  const via = (u) => `/proxy?url=${encodeURIComponent(u)}`;
+  await inBrowser(async () => {
+    const calls = await withFetch((url) => (url === via(PAPER) ? new Response(PAC) : new Response("", { status: 404 })), async () => {
+      const filing = await wasm.Filing.fromId(1721696, { proxy: "/proxy?url=" });
+      assert.equal(filing.filerName, "PFIZER INC. PAC");
+      filing.close();
+    });
+    assert.deepEqual(calls.map((c) => c.url), [via(URL_1721696), via(PAPER)]);
+  });
+});

@@ -44,34 +44,41 @@ impl std::fmt::Display for FecGov403Error {
 
 impl std::error::Error for FecGov403Error {}
 
-fn resolve_from_url(url: &Url) -> Result<ResolvedFiling> {
-    let request = ureq::get(url.as_str());
-    let response = match request.call() {
-        Ok(resp) => resp,
-        Err(error) => {
-            // wrap 403 errors from docquery.fec.gov as a FecGov403Error, for clients to detect and warn
+/// The error for a failed GET of `url`: a 403 from docquery.fec.gov becomes a
+/// [`FecGov403Error`], for clients to detect and warn.
+fn fetch_error(url: &Url, error: ureq::Error) -> Error {
+    if matches!(error, ureq::Error::StatusCode(403))
+        && url
+            .host()
+            .is_some_and(|h| h.to_string() == "docquery.fec.gov")
+    {
+        let filing_id = Path::new(url.path())
+            .file_stem()
+            .map(|os_str| os_str.to_string_lossy().to_string())
+            .unwrap_or_default();
+        return Error::new(FecGov403Error {
+            filing_id: FecFilingId::from_str(&filing_id).unwrap_or(FecFilingId(0)),
+            url: url.as_str().to_string(),
+        });
+    }
+    Error::msg(format!(
+        "Failed to fetch URL {}: HTTP status code {}",
+        url.as_str(),
+        error
+    ))
+}
 
-            if matches!(error, ureq::Error::StatusCode(403))
-                && url
-                    .host()
-                    .is_some_and(|h| h.to_string() == "docquery.fec.gov")
-            {
-                let filing_id = Path::new(url.path())
-                    .file_stem()
-                    .map(|os_str| os_str.to_string_lossy().to_string())
-                    .unwrap_or_default();
-                return Err(Error::new(FecGov403Error {
-                    filing_id: FecFilingId::from_str(&filing_id).unwrap_or(FecFilingId(0)),
-                    url: url.as_str().to_string(),
-                }));
-            }
-            return Err(Error::msg(format!(
-                "Failed to fetch URL {}: HTTP status code {}",
-                url.as_str(),
-                error
-            )));
-        }
-    };
+fn resolve_from_url(url: &Url) -> Result<ResolvedFiling> {
+    let response = ureq::get(url.as_str())
+        .call()
+        .map_err(|error| fetch_error(url, error))?;
+    resolve_from_response(url, response)
+}
+
+fn resolve_from_response(
+    url: &Url,
+    response: ureq::http::Response<ureq::Body>,
+) -> Result<ResolvedFiling> {
     let filing_id = Path::new(url.path())
         .file_stem()
         .map(|os_str| os_str.to_string_lossy().to_string())
@@ -93,47 +100,8 @@ fn resolve_from_url(url: &Url) -> Result<ResolvedFiling> {
 }
 
 fn resolve_filing_from_url(url: &Url) -> Result<Filing<Box<dyn Read>>> {
-    let request = ureq::get(url.as_str());
-    let response = match request.call() {
-        Ok(resp) => resp,
-        Err(error) => {
-            // wrap 403 errors from docquery.fec.gov as a FecGov403Error, for clients to detect and warn
-
-            if matches!(error, ureq::Error::StatusCode(403))
-                && url
-                    .host()
-                    .is_some_and(|h| h.to_string() == "docquery.fec.gov")
-            {
-                let filing_id = Path::new(url.path())
-                    .file_stem()
-                    .map(|os_str| os_str.to_string_lossy().to_string())
-                    .unwrap_or_default();
-                return Err(Error::new(FecGov403Error {
-                    filing_id: FecFilingId::from_str(&filing_id).unwrap_or(FecFilingId(0)),
-                    url: url.as_str().to_string(),
-                }));
-            }
-            return Err(Error::msg(format!(
-                "Failed to fetch URL {}: HTTP status code {:?}",
-                url.as_str(),
-                error
-            )));
-        }
-    };
-    let filing_id = Path::new(url.path())
-        .file_stem()
-        .map(|os_str| os_str.to_string_lossy().to_string())
-        .ok_or_else(|| anyhow::anyhow!("Failed to extract filing ID from URL: {}", url.as_str()))?;
-    let source_length: usize = response
-        .headers()
-        .get("Content-Length")
-        .ok_or_else(|| anyhow::anyhow!("No Content-Length header found in response",))?
-        .to_str()
-        .map_err(|_| anyhow::anyhow!("Content-Length header is not valid UTF-8"))?
-        .parse()
-        .map_err(|_| anyhow::anyhow!("Content-Length header is not a valid number"))?;
-    let r = response.into_parts().1.into_reader();
-    Filing::from_reader(Box::new(r), filing_id, source_length)
+    let resolved = resolve_from_url(url)?;
+    Filing::from_reader(resolved.reader, resolved.filing_id, resolved.source_length)
 }
 
 fn resolve_from_file(f: File, path: PathBuf) -> Result<ResolvedFiling> {
@@ -176,8 +144,68 @@ fn resolve_from_filing_id(filing_id: &str) -> Result<ResolvedFiling> {
         .unwrap_or(filing_id)
         .to_owned();
 
-    let url = format!("https://docquery.fec.gov/dcdev/posted/{filing_id}.fec");
-    resolve_from_url(&Url::from_str(&url)?)
+    let (url, response) =
+        get_by_filing_id(DOCQUERY, &filing_id, |url| ureq::get(url.as_str()).call())?;
+    resolve_from_response(&url, response)
+}
+
+/// Where docquery.fec.gov posts `.fec` files. Overridable in tests.
+pub(crate) const DOCQUERY: &str = "https://docquery.fec.gov";
+
+/// The two places a filing can live, in the order to try them: electronic
+/// filings (`/dcdev/posted/`), then paper filings (`/paper/posted/`). Filing
+/// IDs are one namespace across both, so the fallback can't find a
+/// different filing.
+pub(crate) fn filing_id_urls(base: &str, bare_id: &str) -> Result<[Url; 2]> {
+    Ok([
+        Url::from_str(&format!("{base}/dcdev/posted/{bare_id}.fec"))?,
+        Url::from_str(&format!("{base}/paper/posted/{bare_id}.fec"))?,
+    ])
+}
+
+/// A filing ID that 404s at both the e-filing and paper URLs.
+#[derive(Debug)]
+pub struct FilingNotFoundError {
+    pub filing_id: String,
+    pub tried: [Url; 2],
+}
+
+impl std::fmt::Display for FilingNotFoundError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "Filing {} not found on docquery.fec.gov (HTTP 404 from both {} and {})",
+            self.filing_id, self.tried[0], self.tried[1]
+        )
+    }
+}
+
+impl std::error::Error for FilingNotFoundError {}
+
+/// Run `request` (a GET or HEAD) against the e-filing URL for `bare_id`; if,
+/// and only if, that is a 404, against the paper-filing URL. Returns the URL
+/// that answered and its response. Both 404 is a [`FilingNotFoundError`];
+/// any other failure is the first failing request's error (see
+/// [`fetch_error`]), with no fallback.
+pub(crate) fn get_by_filing_id<T>(
+    base: &str,
+    bare_id: &str,
+    mut request: impl FnMut(&Url) -> std::result::Result<T, ureq::Error>,
+) -> Result<(Url, T)> {
+    let [efile, paper] = filing_id_urls(base, bare_id)?;
+    match request(&efile) {
+        Ok(response) => return Ok((efile, response)),
+        Err(ureq::Error::StatusCode(404)) => {}
+        Err(error) => return Err(fetch_error(&efile, error)),
+    }
+    match request(&paper) {
+        Ok(response) => Ok((paper, response)),
+        Err(ureq::Error::StatusCode(404)) => Err(Error::new(FilingNotFoundError {
+            filing_id: bare_id.to_string(),
+            tried: [efile, paper],
+        })),
+        Err(error) => Err(fetch_error(&paper, error)),
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -194,14 +222,6 @@ impl FecFilingId {
         let id = s.strip_prefix("FEC-").unwrap_or(s);
         let id = id.parse::<u32>()?;
         Ok(FecFilingId(id))
-    }
-
-    pub fn filing_url(&self) -> Url {
-        Url::from_str(&format!(
-            "https://docquery.fec.gov/dcdev/posted/{}.fec",
-            self.to_bare()
-        ))
-        .expect("valid URL")
     }
 }
 
@@ -563,13 +583,13 @@ impl<'a> IterFilingsX<'a> {
     }
 }
 
-/// Check the size of a filing on docquery.fec.gov via a HEAD request.
+/// Check the size of a filing on docquery.fec.gov via a HEAD request (of the
+/// paper-filing URL too, if the e-filing one is a 404).
 pub fn head_filing_size(filing_id: &FecFilingId) -> Option<u64> {
-    let url = format!(
-        "https://docquery.fec.gov/dcdev/posted/{}.fec",
-        filing_id.to_bare()
-    );
-    let response = ureq::head(&url).call().ok()?;
+    let (_, response) = get_by_filing_id(DOCQUERY, &filing_id.to_bare(), |url| {
+        ureq::head(url.as_str()).call()
+    })
+    .ok()?;
     response
         .headers()
         .get("Content-Length")
@@ -883,7 +903,56 @@ impl FilingSourcer {
 }
 
 #[cfg(test)]
+pub(crate) mod test_support {
+    use std::io::Read;
+
+    /// A local docquery stand-in: answers each request path from `routes`
+    /// (status, body); anything else is a 404. Returns the base URL and the
+    /// `METHOD path` of every request it served.
+    pub(crate) fn docquery_server(
+        routes: Vec<(&'static str, u16, &'static [u8])>,
+    ) -> (String, std::sync::Arc<std::sync::Mutex<Vec<String>>>) {
+        use std::io::Write;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+        let log = seen.clone();
+        std::thread::spawn(move || {
+            for mut stream in listener.incoming().flatten() {
+                let mut head = Vec::new();
+                let mut buf = [0u8; 1024];
+                while !head.windows(4).any(|w| w == b"\r\n\r\n") {
+                    match stream.read(&mut buf) {
+                        Ok(0) | Err(_) => break,
+                        Ok(n) => head.extend_from_slice(&buf[..n]),
+                    }
+                }
+                let line = String::from_utf8_lossy(&head);
+                let mut parts = line.split_whitespace();
+                let (method, path) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""));
+                log.lock().unwrap().push(format!("{method} {path}"));
+                let (status, body) = routes
+                    .iter()
+                    .find(|(p, _, _)| *p == path)
+                    .map(|(_, s, b)| (*s, *b))
+                    .unwrap_or((404, b"not found"));
+                let _ = write!(
+                    stream,
+                    "HTTP/1.1 {status} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                if method != "HEAD" {
+                    let _ = stream.write_all(body);
+                }
+            }
+        });
+        (base, seen)
+    }
+}
+
+#[cfg(test)]
 mod tests {
+    use super::test_support::docquery_server;
     use super::*;
     use insta::assert_debug_snapshot;
 
@@ -1031,5 +1100,161 @@ mod tests {
     #[test]
     fn test_contest_no_match() {
         assert_debug_snapshot!(Contest::from_arg("foobar").unwrap(), @"None");
+    }
+
+    const FILING: &[u8] = include_bytes!("../tests/fixtures/1913493.fec");
+
+    fn get(url: &Url) -> std::result::Result<ureq::http::Response<ureq::Body>, ureq::Error> {
+        ureq::get(url.as_str()).call()
+    }
+
+    #[test]
+    fn test_filing_id_urls() {
+        let [efile, paper] = filing_id_urls(DOCQUERY, "1958458").unwrap();
+        assert_eq!(
+            efile.as_str(),
+            "https://docquery.fec.gov/dcdev/posted/1958458.fec"
+        );
+        assert_eq!(
+            paper.as_str(),
+            "https://docquery.fec.gov/paper/posted/1958458.fec"
+        );
+    }
+
+    #[test]
+    fn test_by_id_dcdev_hit_makes_one_request() {
+        let (base, seen) = docquery_server(vec![("/dcdev/posted/1913493.fec", 200, FILING)]);
+        let (url, response) = get_by_filing_id(&base, "1913493", get).unwrap();
+        assert_eq!(url.path(), "/dcdev/posted/1913493.fec");
+        let resolved = resolve_from_response(&url, response).unwrap();
+        assert_eq!(resolved.filing_id, "1913493");
+        assert_eq!(resolved.source_length, FILING.len());
+        assert_eq!(*seen.lock().unwrap(), ["GET /dcdev/posted/1913493.fec"]);
+    }
+
+    #[test]
+    fn test_by_id_dcdev_404_falls_back_to_paper() {
+        let (base, seen) = docquery_server(vec![("/paper/posted/1913493.fec", 200, FILING)]);
+        let (url, response) = get_by_filing_id(&base, "1913493", get).unwrap();
+        assert_eq!(url.path(), "/paper/posted/1913493.fec");
+        let resolved = resolve_from_response(&url, response).unwrap();
+        let filing =
+            Filing::from_reader(resolved.reader, resolved.filing_id, resolved.source_length)
+                .unwrap();
+        assert_eq!(filing.filing_id, "1913493");
+        assert_eq!(
+            *seen.lock().unwrap(),
+            [
+                "GET /dcdev/posted/1913493.fec",
+                "GET /paper/posted/1913493.fec"
+            ]
+        );
+    }
+
+    #[test]
+    fn test_by_id_both_404_is_not_found() {
+        let (base, seen) = docquery_server(vec![]);
+        let err = get_by_filing_id(&base, "1958458", get).unwrap_err();
+        let not_found = err
+            .downcast_ref::<FilingNotFoundError>()
+            .expect("FilingNotFoundError");
+        assert_eq!(not_found.filing_id, "1958458");
+        let message = err.to_string();
+        assert!(message.contains("/dcdev/posted/1958458.fec"), "{message}");
+        assert!(message.contains("/paper/posted/1958458.fec"), "{message}");
+        assert_eq!(seen.lock().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn test_by_id_non_404_does_not_fall_back() {
+        for status in [403, 500, 503] {
+            let (base, seen) = docquery_server(vec![
+                ("/dcdev/posted/1913493.fec", status, b"nope"),
+                ("/paper/posted/1913493.fec", 200, FILING),
+            ]);
+            let err = get_by_filing_id(&base, "1913493", get).unwrap_err();
+            assert!(err.downcast_ref::<FilingNotFoundError>().is_none());
+            assert!(err.to_string().contains(&status.to_string()), "{err}");
+            assert_eq!(*seen.lock().unwrap(), ["GET /dcdev/posted/1913493.fec"]);
+        }
+    }
+
+    #[test]
+    fn test_by_id_paper_non_404_propagates() {
+        let (base, _) = docquery_server(vec![("/paper/posted/1913493.fec", 500, b"nope")]);
+        let err = get_by_filing_id(&base, "1913493", get).unwrap_err();
+        assert!(err.downcast_ref::<FilingNotFoundError>().is_none());
+        assert!(
+            err.to_string().contains("/paper/posted/1913493.fec"),
+            "{err}"
+        );
+    }
+
+    #[test]
+    fn test_by_id_head_falls_back_to_paper() {
+        let (base, seen) = docquery_server(vec![("/paper/posted/1913493.fec", 200, FILING)]);
+        let (url, response) =
+            get_by_filing_id(&base, "1913493", |url| ureq::head(url.as_str()).call()).unwrap();
+        assert_eq!(url.path(), "/paper/posted/1913493.fec");
+        assert_eq!(
+            response.headers().get("Content-Length").unwrap(),
+            &FILING.len().to_string()
+        );
+        assert_eq!(
+            *seen.lock().unwrap(),
+            [
+                "HEAD /dcdev/posted/1913493.fec",
+                "HEAD /paper/posted/1913493.fec"
+            ]
+        );
+    }
+
+    #[test]
+    fn test_by_id_network_error_does_not_fall_back() {
+        let mut calls = 0;
+        let err = get_by_filing_id::<()>(DOCQUERY, "1913493", |_| {
+            calls += 1;
+            Err(ureq::Error::ConnectionFailed)
+        })
+        .unwrap_err();
+        assert!(err.downcast_ref::<FilingNotFoundError>().is_none());
+        assert!(err.to_string().contains("connection failed"), "{err}");
+        assert_eq!(calls, 1);
+    }
+
+    #[test]
+    fn test_fetch_error_403_from_docquery_is_fec_gov_403() {
+        for kind in ["dcdev", "paper"] {
+            let url = Url::parse(&format!(
+                "https://docquery.fec.gov/{kind}/posted/1958458.fec"
+            ))
+            .unwrap();
+            let err = fetch_error(&url, ureq::Error::StatusCode(403));
+            let e403 = err
+                .downcast_ref::<FecGov403Error>()
+                .expect("FecGov403Error");
+            assert_eq!(e403.filing_id.to_bare(), "1958458");
+            assert_eq!(e403.url, url.as_str());
+        }
+        // Not docquery, or not a 403: a plain error.
+        let other = Url::parse("https://example.com/1958458.fec").unwrap();
+        assert!(fetch_error(&other, ureq::Error::StatusCode(403))
+            .downcast_ref::<FecGov403Error>()
+            .is_none());
+        let url = Url::parse("https://docquery.fec.gov/dcdev/posted/1958458.fec").unwrap();
+        assert!(fetch_error(&url, ureq::Error::StatusCode(500))
+            .downcast_ref::<FecGov403Error>()
+            .is_none());
+    }
+
+    #[test]
+    #[ignore = "network: fetches paper filing 1958458 from docquery.fec.gov"]
+    fn test_live_paper_filing_by_id() {
+        let resolved = resolve_from_filing_id("1958458").unwrap();
+        let filing =
+            Filing::from_reader(resolved.reader, resolved.filing_id, resolved.source_length)
+                .unwrap();
+        assert_eq!(filing.filing_id, "1958458");
+        assert!(head_filing_size(&FecFilingId::from_str("1958458").unwrap()).is_some());
     }
 }

@@ -206,15 +206,21 @@ The whole file is read into memory, then opened as bytes. It takes the `dates` a
 
 | Option | Default | |
 |---|---|---|
-| `proxy` | | Fetch through a proxy: a URL prefix (`"https://proxy.example/?url="`), a template containing `{url}`, or a function from the filing URL to the URL to fetch |
+| `proxy` | | Fetch through a proxy: a URL prefix (`"https://proxy.example/?url="`), a template containing `{url}`, or a function from the filing URL to the URL to fetch (applied to the paper-filing URL too) |
 | `signal` | | An `AbortSignal` to cancel the download |
-| `timeout` | `60000` | Milliseconds before the download is aborted (`Infinity` for none) |
+| `timeout` | `60000` | Milliseconds before the download is aborted, both requests together if it falls back to paper (`Infinity` for none) |
 
+- Paper filings work too. The electronic-filing URL (`/dcdev/posted/<id>.fec`) is tried first;
+  if, and only if, it answers 404, the paper-filing URL (`/paper/posted/<id>.fec`) is tried.
+  Filing IDs are one namespace across both, so the fallback can't find a different filing.
+  Like Python's `Filing.from_id`.
 - A malformed ID or option throws a `TypeError` before any request.
-- No such filing (HTTP 404) throws `FecError` with `code: "ERR_FILING_NOT_FOUND"`. Any other
-  non-2xx response throws `FecError` with `code: "ERR_HTTP"`. Both set `status`.
+- A filing at neither URL (HTTP 404 from both) throws `FecError` with
+  `code: "ERR_FILING_NOT_FOUND"`, naming both URLs. Any other non-2xx response throws
+  `FecError` with `code: "ERR_HTTP"` (there is no fallback after one). Both set `status`.
 - A network failure, an abort or the timeout throws whatever `fetch()` threw.
-- Like Python's `Filing.from_id`, there is no fallback to paper filings.
+- Through a proxy, the paper fallback only works if the proxy passes docquery's 404 status
+  through and allows `/paper/posted/` as well as `/dcdev/posted/`.
 - **In a browser, pass a `proxy`.** docquery sends no CORS headers, so the browser blocks the
   response. Without a proxy that fails with a `TypeError` with `code: "ERR_CORS"` that says
   so (the original error is its `cause`). Node, Deno and Bun don't need one.
@@ -398,7 +404,7 @@ The raw text is in `record.fields`.
 | `FecParseError` (`code: "FEC_PARSE"`) | the header, cover or a record can't be parsed |
 | `MissingMappingError` (`code: "FEC_MISSING_MAPPING"`; `rowType`, `fecVersion`, `line`) | a record's row type has no column mapping in the filing's FEC version (see below), or `columns()` |
 | `FecError` with `code: "ERR_FILING_CLOSED"` | `itemizations()`/`itemizationRecords()` after `close()`, or the next step of a pass that was running |
-| `FecError` with `code: "ERR_FILING_NOT_FOUND"` (`status: 404`) | `Filing.fromId`: docquery has no such filing |
+| `FecError` with `code: "ERR_FILING_NOT_FOUND"` (`status: 404`) | `Filing.fromId`: docquery has no such filing, electronic or paper |
 | `FecError` with `code: "ERR_HTTP"` (`status`) | `Filing.fromId`: any other non-2xx response |
 | `TypeError` | a bad source or option, an argument to `itemizations()`/`itemizationRecords()`, a malformed filing ID; in a browser, `code: "ERR_CORS"` for a blocked `fromId` or `rss.fetch` |
 | `RangeError` | an unknown `rss` preset |
